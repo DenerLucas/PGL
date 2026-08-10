@@ -5,10 +5,12 @@ import { Card, SectionTitle, StatCard, Pill, Button, TableScroll } from "../comp
 import { COLORS, fmtDate, fmtMoney } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 export default function Dashboard() {
   const { profile } = useAuth();
   const { departamentos, pessoas, escalas, funcoes, gastos } = useChurchData();
+  const { t, trOption } = useLanguage();
   const navigate = useNavigate();
   const hoje = new Date().toISOString().slice(0, 10);
 
@@ -20,18 +22,18 @@ export default function Dashboard() {
 
   return (
     <div>
-      <SectionTitle icon={LayoutDashboard} title="Painel geral" subtitle="Visão rápida da gestão dos departamentos" />
+      <SectionTitle icon={LayoutDashboard} title={t("dashboard.title")} subtitle={t("dashboard.subtitle")} />
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 22 }}>
-        <StatCard label="Pessoas cadastradas" value={pessoas.length} />
-        <StatCard label="Departamentos" value={departamentos.length} />
-        <StatCard label="Escalas futuras" value={escalas.filter(e => e.data >= hoje).length} />
-        <StatCard label="Gastos pendentes" value={pendentes.length} tone={pendentes.length ? COLORS.danger : COLORS.info} />
+        <StatCard label={t("dashboard.statPeople")} value={pessoas.length} />
+        <StatCard label={t("dashboard.statDepartments")} value={departamentos.length} />
+        <StatCard label={t("dashboard.statSchedules")} value={escalas.filter(e => e.data >= hoje).length} />
+        <StatCard label={t("dashboard.statExpenses")} value={pendentes.length} tone={pendentes.length ? COLORS.danger : COLORS.info} />
       </div>
 
       <div className="card-grid" style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 18 }}>
         <Card>
-          <h3 style={{ marginTop: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "1.05rem" }}>Próximas escalas</h3>
-          {proximasEscalas.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.87rem" }}>Sem escalas futuras registadas ainda.</p>}
+          <h3 style={{ marginTop: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "1.05rem" }}>{t("dashboard.upcoming")}</h3>
+          {proximasEscalas.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.87rem" }}>{t("dashboard.noUpcoming")}</p>}
           <TableScroll><table>
             <tbody>
               {proximasEscalas.map((e) => {
@@ -41,7 +43,7 @@ export default function Dashboard() {
                 return (
                   <tr key={e.id}>
                     <td>{fmtDate(e.data)}</td>
-                    <td><Pill tone="comunidade">{e.periodo}</Pill></td>
+                    <td><Pill tone="comunidade">{trOption("periodos", e.periodo)}</Pill></td>
                     <td>{dep?.nome}</td>
                     <td style={{ color: COLORS.textSoft }}>{fun?.nome}</td>
                     <td style={{ fontWeight: 600 }}>{pessoa?.nome || "—"}</td>
@@ -50,12 +52,12 @@ export default function Dashboard() {
               })}
             </tbody>
           </table></TableScroll>
-          <Button variant="secondary" onClick={() => navigate("/escalas")} style={{ marginTop: 14 }}>Ver todas as escalas</Button>
+          <Button variant="secondary" onClick={() => navigate("/escalas")} style={{ marginTop: 14 }}>{t("dashboard.viewAllSchedules")}</Button>
         </Card>
 
         <Card>
-          <h3 style={{ marginTop: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "1.05rem" }}>Aprovações pendentes</h3>
-          {pendentes.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.87rem" }}>Nenhum gasto à espera de aprovação.</p>}
+          <h3 style={{ marginTop: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "1.05rem" }}>{t("dashboard.pendingApprovals")}</h3>
+          {pendentes.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.87rem" }}>{t("dashboard.noPending")}</p>}
           {pendentes.slice(0, 5).map((g) => {
             const dep = departamentos.find(d => d.id === g.departamentoId);
             return (
@@ -69,7 +71,7 @@ export default function Dashboard() {
             );
           })}
           {(profile.papel === "admin" || profile.papel === "lider") && (
-            <Button variant="secondary" onClick={() => navigate("/gastos")} style={{ marginTop: 14 }}>Ver gastos</Button>
+            <Button variant="secondary" onClick={() => navigate("/gastos")} style={{ marginTop: 14 }}>{t("dashboard.viewExpenses")}</Button>
           )}
         </Card>
       </div>

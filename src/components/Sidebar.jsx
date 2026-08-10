@@ -7,27 +7,29 @@ import {
 import { COLORS, userLabel } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
 import { useChurchData } from "../context/DataContext";
+import { useLanguage } from "../lib/i18n";
 import { Modal, Field, TextInput, Button } from "./ui";
 
 const NAV_ITEMS = [
-  { path: "/", label: "Painel", icon: LayoutDashboard, roles: ["admin", "lider", "membro"] },
-  { path: "/pessoas", label: "Pessoas", icon: Users, roles: ["admin", "lider", "membro"] },
-  { path: "/departamentos", label: "Departamentos", icon: Building2, roles: ["admin"] },
-  { path: "/funcoes", label: "Funções", icon: Shield, roles: ["admin"] },
-  { path: "/escalas", label: "Escalas", icon: CalendarDays, roles: ["admin", "lider", "membro"] },
-  { path: "/inventario", label: "Inventário", icon: Package, roles: ["admin", "lider", "membro"] },
-  { path: "/gastos", label: "Gastos", icon: Wallet, roles: ["admin", "lider"] },
-  { path: "/relatorios", label: "Relatórios", icon: FileBarChart, roles: ["admin", "lider"] },
-  { path: "/auditoria", label: "Log de auditoria", icon: ScrollText, roles: ["admin"] },
-  { path: "/utilizadores", label: "Utilizadores", icon: UserCog, roles: ["admin"] },
+  { path: "/", key: "dashboard", icon: LayoutDashboard, roles: ["admin", "lider", "membro"] },
+  { path: "/pessoas", key: "people", icon: Users, roles: ["admin", "lider", "membro"] },
+  { path: "/departamentos", key: "departments", icon: Building2, roles: ["admin"] },
+  { path: "/funcoes", key: "roles", icon: Shield, roles: ["admin"] },
+  { path: "/escalas", key: "schedules", icon: CalendarDays, roles: ["admin", "lider", "membro"] },
+  { path: "/inventario", key: "inventory", icon: Package, roles: ["admin", "lider", "membro"] },
+  { path: "/gastos", key: "expenses", icon: Wallet, roles: ["admin", "lider"] },
+  { path: "/relatorios", key: "reports", icon: FileBarChart, roles: ["admin", "lider"] },
+  { path: "/auditoria", key: "auditLog", icon: ScrollText, roles: ["admin"] },
+  { path: "/utilizadores", key: "users", icon: UserCog, roles: ["admin"] },
 ];
 
 export default function Sidebar({ open, onNavigate }) {
   const { profile, signOut } = useAuth();
   const { departamentos } = useChurchData();
+  const { t } = useLanguage();
   const [pwdModalOpen, setPwdModalOpen] = useState(false);
 
-  const currentUserName = userLabel(profile, departamentos);
+  const currentUserName = userLabel(profile, departamentos, t);
   const items = NAV_ITEMS.filter((n) => n.roles.includes(profile.papel));
 
   return (
@@ -40,7 +42,7 @@ export default function Sidebar({ open, onNavigate }) {
           <img src="/logo-ccea.png" alt="CCEA Famalicão" style={{ width: 38, height: 38, borderRadius: "50%", flexShrink: 0, objectFit: "cover" }} />
           <div>
             <div style={{ color: "#F3EFE3", fontFamily: "'Lora', serif", fontWeight: 600, fontSize: "0.95rem", lineHeight: 1.1 }}>CCEA Famalicão</div>
-            <div style={{ color: COLORS.valores, fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.04em" }}>DEPARTAMENTOS</div>
+            <div style={{ color: COLORS.valores, fontSize: "0.68rem", fontWeight: 600, letterSpacing: "0.04em" }}>{t("nav.tagline")}</div>
           </div>
         </div>
         <button
@@ -67,7 +69,7 @@ export default function Sidebar({ open, onNavigate }) {
               color: isActive ? "#FFFFFF" : "#CFE0DA",
             })}
           >
-            <Icon size={17} /> {item.label}
+            <Icon size={17} /> {t(`nav.${item.key}`)}
           </NavLink>
         );
       })}
@@ -82,13 +84,13 @@ export default function Sidebar({ open, onNavigate }) {
           onClick={() => setPwdModalOpen(true)}
           style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: COLORS.valores, fontSize: "0.78rem", cursor: "pointer", textAlign: "left", padding: 0, fontFamily: "inherit" }}
         >
-          <KeyRound size={13} /> Mudar password
+          <KeyRound size={13} /> {t("sidebar.changePassword")}
         </button>
         <button
           onClick={signOut}
           style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "#E7B9AC", fontSize: "0.78rem", cursor: "pointer", textAlign: "left", padding: 0, fontFamily: "inherit" }}
         >
-          <LogOut size={13} /> Sair
+          <LogOut size={13} /> {t("sidebar.signOut")}
         </button>
       </div>
 
@@ -99,6 +101,7 @@ export default function Sidebar({ open, onNavigate }) {
 
 function ChangePasswordModal({ onClose }) {
   const { changePassword } = useAuth();
+  const { t } = useLanguage();
   const [novaPassword, setNovaPassword] = useState("");
   const [confirmar, setConfirmar] = useState("");
   const [erro, setErro] = useState("");
@@ -107,8 +110,8 @@ function ChangePasswordModal({ onClose }) {
 
   async function handleSave() {
     setErro("");
-    if (novaPassword.length < 6) { setErro("A password deve ter pelo menos 6 caracteres."); return; }
-    if (novaPassword !== confirmar) { setErro("As passwords não coincidem."); return; }
+    if (novaPassword.length < 6) { setErro(t("sidebar.passwordTooShort")); return; }
+    if (novaPassword !== confirmar) { setErro(t("sidebar.passwordsDontMatch")); return; }
     setLoading(true);
     try {
       await changePassword(novaPassword);
@@ -121,26 +124,26 @@ function ChangePasswordModal({ onClose }) {
   }
 
   return (
-    <Modal title="Mudar password" onClose={onClose}>
+    <Modal title={t("sidebar.changePassword")} onClose={onClose}>
       {sucesso ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <p style={{ margin: 0, color: COLORS.text, fontSize: "0.88rem" }}>Password atualizada com sucesso.</p>
-          <Button onClick={onClose}>Fechar</Button>
+          <p style={{ margin: 0, color: COLORS.text, fontSize: "0.88rem" }}>{t("sidebar.passwordUpdated")}</p>
+          <Button onClick={onClose}>{t("common.close")}</Button>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Field label="Nova password">
-            <TextInput type="password" value={novaPassword} onChange={(e) => setNovaPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
+          <Field label={t("sidebar.newPassword")}>
+            <TextInput type="password" value={novaPassword} onChange={(e) => setNovaPassword(e.target.value)} placeholder={t("sidebar.passwordMin")} />
           </Field>
-          <Field label="Confirmar nova password">
+          <Field label={t("sidebar.confirmPassword")}>
             <TextInput type="password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
           </Field>
           {erro && (
             <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>{erro}</div>
           )}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-            <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button disabled={loading || !novaPassword || !confirmar} onClick={handleSave}>{loading ? "A guardar..." : "Guardar"}</Button>
+            <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+            <Button disabled={loading || !novaPassword || !confirmar} onClick={handleSave}>{loading ? t("common.saving") : t("common.save")}</Button>
           </div>
         </div>
       )}

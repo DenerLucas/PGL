@@ -4,6 +4,7 @@ import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select } fro
 import { COLORS, PERIODOS, fmtDate, weekdayNameFromDateStr, userLabel, dayMonth, initials, avatarTone } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 function hojeStr() {
   return new Date().toISOString().slice(0, 10);
@@ -45,18 +46,18 @@ function Avatar({ nome, id, size = 30 }) {
   );
 }
 
-function usarSobrecarga(escalas, pessoaId, data, departamentoIdAtual) {
+function usarSobrecarga(escalas, pessoaId, data, departamentoIdAtual, t) {
   if (!pessoaId || !data) return null;
   const deps = new Set(
     escalas.filter(e => e.pessoaId === pessoaId && e.data === data).map(e => e.departamentoId)
   );
   deps.add(departamentoIdAtual);
-  if (deps.size > 2) return `Esta pessoa ficaria escalada em ${deps.size} departamentos diferentes neste mesmo dia — confirma que não está sobrecarregada.`;
+  if (deps.size > 2) return t("escalas.overload", { count: deps.size });
   return null;
 }
 
 // ---------- Cartão de dia ----------
-function DayCard({ dia, departamentos, onClick }) {
+function DayCard({ dia, departamentos, onClick, t }) {
   const { day, month, diaSemana } = dayMonth(dia.data);
   const totalPessoas = new Set(dia.itens.map(e => e.pessoaId)).size;
   const deps = [...new Set(dia.itens.map(e => e.departamentoId))].map(id => departamentos.find(d => d.id === id)?.nome).filter(Boolean);
@@ -83,7 +84,7 @@ function DayCard({ dia, departamentos, onClick }) {
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", borderTop: `1px solid ${COLORS.border}`, background: "#FBF9F2" }}>
-        <span style={{ fontSize: "0.76rem", color: COLORS.textSoft }}>{dia.sessoes.length} sessão(ões)</span>
+        <span style={{ fontSize: "0.76rem", color: COLORS.textSoft }}>{t("escalas.sessionsCount", { n: dia.sessoes.length })}</span>
         <div style={{ fontSize: "0.76rem", color: COLORS.textSoft, display: "flex", alignItems: "center", gap: 4 }}>
           <Users size={13} /> {totalPessoas}
         </div>
@@ -93,7 +94,7 @@ function DayCard({ dia, departamentos, onClick }) {
 }
 
 // ---------- Cartão de sessão (dentro do dia) ----------
-function SessionRow({ sessao, dep, onClick }) {
+function SessionRow({ sessao, dep, onClick, trOption }) {
   const visiveis = sessao.itens.slice(0, 6);
   const extra = sessao.itens.length - visiveis.length;
   return (
@@ -101,7 +102,7 @@ function SessionRow({ sessao, dep, onClick }) {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <h4 style={{ margin: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "0.95rem" }}>{dep?.nome}</h4>
-          <Pill tone="comunidade">{sessao.periodo}</Pill>
+          <Pill tone="comunidade">{trOption("periodos", sessao.periodo)}</Pill>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
           {visiveis.map((e, i) => (
@@ -124,6 +125,7 @@ function SessionRow({ sessao, dep, onClick }) {
 
 export default function Escalas() {
   const { profile } = useAuth();
+  const { t, trOption } = useLanguage();
   const { departamentos, funcoes, pessoas, escalas, escalasActions } = useChurchData();
   const [modalOpen, setModalOpen] = useState(false);
   const [diaAberto, setDiaAberto] = useState(null);
@@ -135,7 +137,7 @@ export default function Escalas() {
   const isMembro = profile.papel === "membro";
   const myDeptId = profile.departamentoId;
   const canManage = isAdmin || isLider;
-  const currentUserName = userLabel(profile, departamentos);
+  const currentUserName = userLabel(profile, departamentos, t);
 
   async function addEscala(escala) {
     const dep = departamentos.find(x => x.id === escala.departamentoId);
@@ -173,34 +175,33 @@ export default function Escalas() {
     <div>
       <SectionTitle
         icon={CalendarDays}
-        title={isMembro ? "A minha escala" : "Escalas"}
-        subtitle={isMembro ? "Os dias em que estás escalado" : "Montagem mensal de escalas por departamento"}
-        action={canManage && <Button onClick={() => setModalOpen(true)}><Plus size={16} /> Nova escala</Button>}
+        title={isMembro ? t("escalas.titleMembro") : t("escalas.title")}
+        subtitle={isMembro ? t("escalas.subtitleMembro") : t("escalas.subtitle")}
+        action={canManage && <Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("escalas.newSchedule")}</Button>}
       />
 
       {semPessoaLigada && (
         <Card style={{ marginBottom: 16, background: "#F4E3C1", border: "none", display: "flex", gap: 10 }}>
           <Info size={18} color="#7A4E12" style={{ flexShrink: 0, marginTop: 1 }} />
           <p style={{ margin: 0, fontSize: "0.84rem", color: "#7A4E12" }}>
-            A tua conta ainda não está ligada a uma pessoa da escala, por isso estás a ver a escala de todo o departamento.
-            Pede ao Administrador para te ligar na página "Utilizadores".
+            {t("escalas.notLinked1")} {t("escalas.notLinked2")}
           </p>
         </Card>
       )}
 
       <Card style={{ marginBottom: 16 }}>
-        <Field label="Filtrar por mês">
+        <Field label={t("escalas.filterMonth")}>
           <TextInput type="month" value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)} style={{ maxWidth: 200 }} />
         </Field>
       </Card>
 
       {dias.length === 0 && (
-        <Card><p style={{ textAlign: "center", color: COLORS.textSoft, margin: 0, padding: 12 }}>Nenhuma escala encontrada.</p></Card>
+        <Card><p style={{ textAlign: "center", color: COLORS.textSoft, margin: 0, padding: 12 }}>{t("escalas.noneFound")}</p></Card>
       )}
 
       <div className="card-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
         {dias.map((d) => (
-          <DayCard key={d.data} dia={d} departamentos={departamentos} onClick={() => setDiaAberto(d.data)} />
+          <DayCard key={d.data} dia={d} departamentos={departamentos} onClick={() => setDiaAberto(d.data)} t={t} />
         ))}
       </div>
 
@@ -240,9 +241,10 @@ export default function Escalas() {
 }
 
 function DiaDetalheModal({ dia, departamentos, onClose, onAbrirSessao }) {
+  const { t, trOption } = useLanguage();
   const { day, month, diaSemana } = dayMonth(dia.data);
   return (
-    <Modal title="Sessões do dia" onClose={onClose} wide>
+    <Modal title={t("escalas.daySessions")} onClose={onClose} wide>
       <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18 }}>
         <div style={{
           width: 56, height: 56, borderRadius: 12, background: COLORS.info, flexShrink: 0,
@@ -259,24 +261,25 @@ function DiaDetalheModal({ dia, departamentos, onClose, onAbrirSessao }) {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {dia.sessoes.map((s) => (
-          <SessionRow key={s.key} sessao={s} dep={departamentos.find(d => d.id === s.departamentoId)} onClick={() => onAbrirSessao(s.key)} />
+          <SessionRow key={s.key} sessao={s} dep={departamentos.find(d => d.id === s.departamentoId)} onClick={() => onAbrirSessao(s.key)} trOption={trOption} />
         ))}
       </div>
 
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
-        <Button variant="ghost" onClick={onClose}>Fechar</Button>
+        <Button variant="ghost" onClick={onClose}>{t("common.close")}</Button>
       </div>
     </Modal>
   );
 }
 
 function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage, onClose, onRemove, onAdd }) {
+  const { t, trOption } = useLanguage();
   const [addOpen, setAddOpen] = useState(false);
   const { day, month, diaSemana } = dayMonth(sessao.data);
   const jaPassou = sessao.data < hojeStr();
 
   return (
-    <Modal title="Detalhes da escala" onClose={onClose} wide>
+    <Modal title={t("escalas.details")} onClose={onClose} wide>
       <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18 }}>
         <div style={{
           width: 60, height: 60, borderRadius: 12, background: COLORS.info, flexShrink: 0,
@@ -287,20 +290,20 @@ function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage,
         </div>
         <div>
           <h3 style={{ margin: 0, fontFamily: "'Lora', serif", color: COLORS.info, fontSize: "1.15rem" }}>{dep?.nome}</h3>
-          <div style={{ fontSize: "0.82rem", color: COLORS.textSoft }}>{diaSemana} · {fmtDate(sessao.data)} <Pill tone="comunidade">{sessao.periodo}</Pill></div>
+          <div style={{ fontSize: "0.82rem", color: COLORS.textSoft }}>{diaSemana} · {fmtDate(sessao.data)} <Pill tone="comunidade">{trOption("periodos", sessao.periodo)}</Pill></div>
         </div>
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>Participantes ({sessao.itens.length})</span>
+        <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>{t("escalas.participants", { n: sessao.itens.length })}</span>
         {canManage && (
           <Button variant="secondary" onClick={() => setAddOpen(true)} disabled={jaPassou} style={{ padding: "5px 10px", fontSize: "0.78rem" }}>
-            <Plus size={13} /> Adicionar pessoa
+            <Plus size={13} /> {t("escalas.addPerson")}
           </Button>
         )}
       </div>
       {canManage && jaPassou && (
-        <p style={{ fontSize: "0.76rem", color: COLORS.textSoft, marginTop: 0 }}>Este dia já passou — não é possível adicionar novos participantes.</p>
+        <p style={{ fontSize: "0.76rem", color: COLORS.textSoft, marginTop: 0 }}>{t("escalas.pastDayNote")}</p>
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -322,11 +325,11 @@ function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage,
             </Card>
           );
         })}
-        {sessao.itens.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.85rem" }}>Sem participantes.</p>}
+        {sessao.itens.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.85rem" }}>{t("escalas.noParticipants")}</p>}
       </div>
 
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
-        <Button variant="ghost" onClick={onClose}>Fechar</Button>
+        <Button variant="ghost" onClick={onClose}>{t("common.close")}</Button>
       </div>
 
       {addOpen && (
@@ -341,6 +344,7 @@ function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage,
 }
 
 function AdicionarParticipanteModal({ sessao, funcoes, pessoas, escalas, onClose, onSave }) {
+  const { t } = useLanguage();
   const funcoesDoDept = funcoes.filter(f => f.departamentoId === sessao.departamentoId);
   const pessoasDoDept = pessoas.filter(p => p.atribuicoes.some(a => a.departamentoId === sessao.departamentoId));
   const jaEscalados = new Set(sessao.itens.map(e => e.pessoaId));
@@ -352,34 +356,34 @@ function AdicionarParticipanteModal({ sessao, funcoes, pessoas, escalas, onClose
     if (!pessoaId) return [];
     const avisos = [];
     const outraEscala = escalas.find(e => e.pessoaId === pessoaId && e.data === sessao.data && e.periodo === sessao.periodo && e.departamentoId !== sessao.departamentoId);
-    if (outraEscala) avisos.push("Esta pessoa já está escalada noutro departamento nesta mesma data/período.");
+    if (outraEscala) avisos.push(t("escalas.conflictGeneric"));
     const pessoa = pessoas.find(p => p.id === pessoaId);
     const diaSemana = weekdayNameFromDateStr(sessao.data);
     if (pessoa && pessoa.disponibilidade.length > 0 && diaSemana && !pessoa.disponibilidade.includes(diaSemana)) {
-      avisos.push(`Esta pessoa indicou não ter disponibilidade às ${diaSemana}s.`);
+      avisos.push(t("escalas.unavailable", { day: diaSemana }));
     }
-    const sobrecarga = usarSobrecarga(escalas, pessoaId, sessao.data, sessao.departamentoId);
+    const sobrecarga = usarSobrecarga(escalas, pessoaId, sessao.data, sessao.departamentoId, t);
     if (sobrecarga) avisos.push(sobrecarga);
     return avisos;
-  }, [pessoaId, sessao, escalas, pessoas]);
+  }, [pessoaId, sessao, escalas, pessoas, t]);
 
   const podeGuardar = funcaoId && pessoaId;
 
   return (
-    <Modal title="Adicionar pessoa a esta escala" onClose={onClose}>
+    <Modal title={t("escalas.addPersonTitle")} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <Field label="Função">
+        <Field label={t("fields.role")}>
           <Select value={funcaoId} onChange={(e) => setFuncaoId(e.target.value)}>
-            <option value="">Selecionar...</option>
+            <option value="">{t("common.select")}</option>
             {funcoesDoDept.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
           </Select>
         </Field>
-        <Field label="Pessoa">
+        <Field label={t("fields.person")}>
           <Select value={pessoaId} onChange={(e) => setPessoaId(e.target.value)}>
-            <option value="">Selecionar...</option>
+            <option value="">{t("common.select")}</option>
             {pessoasDoDept.map((p) => (
               <option key={p.id} value={p.id} disabled={jaEscalados.has(p.id)}>
-                {p.nome}{jaEscalados.has(p.id) ? " (já escalado nesta sessão)" : ""}
+                {p.nome}{jaEscalados.has(p.id) ? ` ${t("escalas.alreadyScheduled")}` : ""}
               </option>
             ))}
           </Select>
@@ -390,15 +394,15 @@ function AdicionarParticipanteModal({ sessao, funcoes, pessoas, escalas, onClose
             <AlertTriangle size={18} color="#7A4E12" style={{ flexShrink: 0, marginTop: 1 }} />
             <div style={{ fontSize: "0.82rem", color: "#7A4E12" }}>
               {conflitos.map((c, i) => <div key={i}>{c}</div>)}
-              <div style={{ marginTop: 4, fontWeight: 600 }}>Pode continuar — a decisão final é do líder.</div>
+              <div style={{ marginTop: 4, fontWeight: 600 }}>{t("escalas.canProceed")}</div>
             </div>
           </div>
         )}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
           <Button disabled={!podeGuardar} onClick={() => onSave({ departamentoId: sessao.departamentoId, funcaoId, pessoaId, data: sessao.data, periodo: sessao.periodo })}>
-            <Check size={16} /> Adicionar
+            <Check size={16} /> {t("common.add")}
           </Button>
         </div>
       </div>
@@ -407,6 +411,7 @@ function AdicionarParticipanteModal({ sessao, funcoes, pessoas, escalas, onClose
 }
 
 function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDeptId, onClose, onSave }) {
+  const { t, trOption } = useLanguage();
   const departamentosDisponiveis = isAdmin ? departamentos : departamentos.filter(d => d.id === myDeptId);
   const [depId, setDepId] = useState(departamentosDisponiveis[0]?.id || "");
   const [funcaoId, setFuncaoId] = useState("");
@@ -426,52 +431,52 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
     const outraEscala = escalas.find(e => e.pessoaId === pessoaId && e.data === dataEsc && e.periodo === periodo && e.departamentoId !== depId);
     if (outraEscala) {
       const dep2 = departamentos.find(d => d.id === outraEscala.departamentoId);
-      avisos.push(`Esta pessoa já está escalada em "${dep2?.nome}" nesta mesma data/período.`);
+      avisos.push(t("escalas.conflictNamed", { dept: dep2?.nome }));
     }
     const pessoa = pessoas.find(p => p.id === pessoaId);
     const diaSemana = weekdayNameFromDateStr(dataEsc);
     if (pessoa && pessoa.disponibilidade.length > 0 && diaSemana && !pessoa.disponibilidade.includes(diaSemana)) {
-      avisos.push(`Esta pessoa indicou não ter disponibilidade às ${diaSemana}s.`);
+      avisos.push(t("escalas.unavailable", { day: diaSemana }));
     }
-    const sobrecarga = usarSobrecarga(escalas, pessoaId, dataEsc, depId);
+    const sobrecarga = usarSobrecarga(escalas, pessoaId, dataEsc, depId, t);
     if (sobrecarga) avisos.push(sobrecarga);
     return avisos;
-  }, [pessoaId, dataEsc, periodo, depId, escalas, departamentos, pessoas]);
+  }, [pessoaId, dataEsc, periodo, depId, escalas, departamentos, pessoas, t]);
 
   const podeGuardar = depId && funcaoId && pessoaId && dataEsc && periodo && !dataNoPassado;
 
   return (
-    <Modal title="Nova escala" onClose={onClose}>
+    <Modal title={t("escalas.newSchedule")} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <Field label="Departamento">
+        <Field label={t("common.department")}>
           <Select value={depId} onChange={(e) => { setDepId(e.target.value); setFuncaoId(""); setPessoaId(""); }}>
             {departamentosDisponiveis.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
           </Select>
         </Field>
-        <Field label="Função">
+        <Field label={t("fields.role")}>
           <Select value={funcaoId} onChange={(e) => setFuncaoId(e.target.value)}>
-            <option value="">Selecionar...</option>
+            <option value="">{t("common.select")}</option>
             {funcoesDoDept.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
           </Select>
         </Field>
-        <Field label="Pessoa">
+        <Field label={t("fields.person")}>
           <Select value={pessoaId} onChange={(e) => setPessoaId(e.target.value)}>
-            <option value="">Selecionar...</option>
+            <option value="">{t("common.select")}</option>
             {pessoasDoDept.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
           </Select>
         </Field>
         <div style={{ display: "flex", gap: 10 }}>
-          <Field label="Data"><TextInput type="date" min={hoje} value={dataEsc} onChange={(e) => setDataEsc(e.target.value)} /></Field>
-          <Field label="Período">
+          <Field label={t("fields.date")}><TextInput type="date" min={hoje} value={dataEsc} onChange={(e) => setDataEsc(e.target.value)} /></Field>
+          <Field label={t("fields.period")}>
             <Select value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
-              {PERIODOS.map((p) => <option key={p} value={p}>{p}</option>)}
+              {PERIODOS.map((p) => <option key={p} value={p}>{trOption("periodos", p)}</option>)}
             </Select>
           </Field>
         </div>
 
         {dataNoPassado && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>
-            Não é possível marcar uma escala para um dia que já passou.
+            {t("escalas.pastDateError")}
           </div>
         )}
 
@@ -480,15 +485,15 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
             <AlertTriangle size={18} color="#7A4E12" style={{ flexShrink: 0, marginTop: 1 }} />
             <div style={{ fontSize: "0.82rem", color: "#7A4E12" }}>
               {conflitos.map((c, i) => <div key={i}>{c}</div>)}
-              <div style={{ marginTop: 4, fontWeight: 600 }}>Pode continuar — a decisão final é do líder.</div>
+              <div style={{ marginTop: 4, fontWeight: 600 }}>{t("escalas.canProceed")}</div>
             </div>
           </div>
         )}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
           <Button disabled={!podeGuardar} onClick={() => onSave({ departamentoId: depId, funcaoId, pessoaId, data: dataEsc, periodo })}>
-            <Check size={16} /> Guardar escala
+            <Check size={16} /> {t("escalas.saveSchedule")}
           </Button>
         </div>
       </div>

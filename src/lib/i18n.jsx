@@ -1,0 +1,252 @@
+import React, { createContext, useContext, useState, useEffect } from "react";
+
+export const LANGUAGES = [
+  { code: "pt", label: "Português" },
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
+  { code: "es", label: "Español" },
+  { code: "cv", label: "Kriolu" },
+];
+
+const STORAGE_KEY = "ccea-lang-v1";
+
+const dict = {
+  common: {
+    pt: { save: "Guardar", saving: "A guardar...", cancel: "Cancelar", close: "Fechar", edit: "Editar", remove: "Remover", add: "Adicionar", confirm: "Confirmar", back: "Voltar", all: "Todos", department: "Departamento", role: "Papel", name: "Nome", email: "Email", password: "Password", roleAdmin: "Administrador", roleLider: "Líder", roleMembro: "Membro", select: "Selecionar..." },
+    en: { save: "Save", saving: "Saving...", cancel: "Cancel", close: "Close", edit: "Edit", remove: "Remove", add: "Add", confirm: "Confirm", back: "Back", all: "All", department: "Department", role: "Role", name: "Name", email: "Email", password: "Password", roleAdmin: "Administrator", roleLider: "Leader", roleMembro: "Member", select: "Select..." },
+    fr: { save: "Enregistrer", saving: "Enregistrement...", cancel: "Annuler", close: "Fermer", edit: "Modifier", remove: "Retirer", add: "Ajouter", confirm: "Confirmer", back: "Retour", all: "Tous", department: "Département", role: "Rôle", name: "Nom", email: "Email", password: "Mot de passe", roleAdmin: "Administrateur", roleLider: "Responsable", roleMembro: "Membre", select: "Sélectionner..." },
+    es: { save: "Guardar", saving: "Guardando...", cancel: "Cancelar", close: "Cerrar", edit: "Editar", remove: "Quitar", add: "Añadir", confirm: "Confirmar", back: "Volver", all: "Todos", department: "Departamento", role: "Rol", name: "Nombre", email: "Correo electrónico", password: "Contraseña", roleAdmin: "Administrador", roleLider: "Líder", roleMembro: "Miembro", select: "Seleccionar..." },
+    cv: { save: "Guarda", saving: "Ta guarda...", cancel: "Kansela", close: "Fecha", edit: "Edita", remove: "Tira", add: "Adisiona", confirm: "Konfirma", back: "Volta", all: "Tudu", department: "Dipartamentu", role: "Papel", name: "Nomi", email: "Email", password: "Palavra-passi", roleAdmin: "Administradô", roleLider: "Líder", roleMembro: "Menbru", select: "Skolhe..." },
+  },
+  nav: {
+    pt: { dashboard: "Painel", people: "Pessoas", departments: "Departamentos", roles: "Funções", schedules: "Escalas", inventory: "Inventário", expenses: "Gastos", reports: "Relatórios", auditLog: "Log de auditoria", users: "Utilizadores", tagline: "DEPARTAMENTOS" },
+    en: { dashboard: "Dashboard", people: "People", departments: "Departments", roles: "Roles", schedules: "Schedules", inventory: "Inventory", expenses: "Expenses", reports: "Reports", auditLog: "Audit Log", users: "Users", tagline: "DEPARTMENTS" },
+    fr: { dashboard: "Tableau de bord", people: "Personnes", departments: "Départements", roles: "Fonctions", schedules: "Plannings", inventory: "Inventaire", expenses: "Dépenses", reports: "Rapports", auditLog: "Journal d'audit", users: "Utilisateurs", tagline: "DÉPARTEMENTS" },
+    es: { dashboard: "Panel", people: "Personas", departments: "Departamentos", roles: "Funciones", schedules: "Horarios", inventory: "Inventario", expenses: "Gastos", reports: "Informes", auditLog: "Registro de auditoría", users: "Usuarios", tagline: "DEPARTAMENTOS" },
+    cv: { dashboard: "Painel", people: "Pesoas", departments: "Dipartamentus", roles: "Funson", schedules: "Skala", inventory: "Inventáriu", expenses: "Gastu", reports: "Relatóriu", auditLog: "Registu di auditoria", users: "Utilizadô", tagline: "DIPARTAMENTUS" },
+  },
+  login: {
+    pt: { title: "Plataforma de Departamentos", subtitle: "CCEA Famalicão", email: "Email", emailPlaceholder: "o-teu-email@exemplo.com", password: "Password", enter: "Entrar", entering: "A entrar...", noAccount: "Não tens conta? Pede ao Administrador para te criar um acesso.", invalidCredentials: "Email ou password incorretos.", language: "Idioma", sharedNote: "Os dados desta plataforma são partilhados entre todos os utilizadores (Supabase)." },
+    en: { title: "Department Management Platform", subtitle: "CCEA Famalicão", email: "Email", emailPlaceholder: "your-email@example.com", password: "Password", enter: "Log in", entering: "Logging in...", noAccount: "Don't have an account? Ask the Administrator to create one for you.", invalidCredentials: "Incorrect email or password.", language: "Language", sharedNote: "Data on this platform is shared between all users (Supabase)." },
+    fr: { title: "Plateforme de Gestion des Départements", subtitle: "CCEA Famalicão", email: "Email", emailPlaceholder: "ton-email@exemple.com", password: "Mot de passe", enter: "Se connecter", entering: "Connexion...", noAccount: "Pas de compte ? Demande à l'Administrateur de t'en créer un.", invalidCredentials: "Email ou mot de passe incorrect.", language: "Langue", sharedNote: "Les données de cette plateforme sont partagées entre tous les utilisateurs (Supabase)." },
+    es: { title: "Plataforma de Gestión de Departamentos", subtitle: "CCEA Famalicão", email: "Correo electrónico", emailPlaceholder: "tu-email@ejemplo.com", password: "Contraseña", enter: "Entrar", entering: "Entrando...", noAccount: "¿No tienes cuenta? Pide al Administrador que te cree un acceso.", invalidCredentials: "Correo o contraseña incorrectos.", language: "Idioma", sharedNote: "Los datos de esta plataforma son compartidos entre todos los usuarios (Supabase)." },
+    cv: { title: "Plataforma di Jestão di Dipartamentus", subtitle: "CCEA Famalicão", email: "Email", emailPlaceholder: "bu-email@izemplu.com", password: "Palavra-passi", enter: "Entra", entering: "Ta entra...", noAccount: "Bu ka tem konta? Pidi Administradô kria un asesu pa bu.", invalidCredentials: "Email ô palavra-passi errado.", language: "Lingua", sharedNote: "Dadus di es plataforma é partilhadu entri tudu utilizadô (Supabase)." },
+  },
+  sidebar: {
+    pt: { changePassword: "Mudar password", signOut: "Sair", newPassword: "Nova password", confirmPassword: "Confirmar nova password", passwordUpdated: "Password atualizada com sucesso.", passwordTooShort: "A password deve ter pelo menos 6 caracteres.", passwordsDontMatch: "As passwords não coincidem.", passwordMin: "Mínimo 6 caracteres" },
+    en: { changePassword: "Change password", signOut: "Sign out", newPassword: "New password", confirmPassword: "Confirm new password", passwordUpdated: "Password updated successfully.", passwordTooShort: "Password must be at least 6 characters.", passwordsDontMatch: "Passwords don't match.", passwordMin: "Minimum 6 characters" },
+    fr: { changePassword: "Changer le mot de passe", signOut: "Se déconnecter", newPassword: "Nouveau mot de passe", confirmPassword: "Confirmer le nouveau mot de passe", passwordUpdated: "Mot de passe mis à jour avec succès.", passwordTooShort: "Le mot de passe doit contenir au moins 6 caractères.", passwordsDontMatch: "Les mots de passe ne correspondent pas.", passwordMin: "Minimum 6 caractères" },
+    es: { changePassword: "Cambiar contraseña", signOut: "Cerrar sesión", newPassword: "Nueva contraseña", confirmPassword: "Confirmar nueva contraseña", passwordUpdated: "Contraseña actualizada con éxito.", passwordTooShort: "La contraseña debe tener al menos 6 caracteres.", passwordsDontMatch: "Las contraseñas no coinciden.", passwordMin: "Mínimo 6 caracteres" },
+    cv: { changePassword: "Muda palavra-passi", signOut: "Sai", newPassword: "Palavra-passi nobu", confirmPassword: "Konfirma palavra-passi nobu", passwordUpdated: "Palavra-passi atualizadu ku susesu.", passwordTooShort: "Palavra-passi tem ki tem pilu menus 6 karakter.", passwordsDontMatch: "Palavra-passi ka ta kombina.", passwordMin: "Mínimu 6 karakter" },
+  },
+  app: {
+    pt: { checkingSession: "A verificar sessão...", noProfile: "A tua conta ainda não tem um perfil atribuído nesta plataforma.", noProfileDetail: "Pede ao Administrador para te atribuir um papel e departamento na página \"Utilizadores\".", error: "Erro", loadingProfile: "A carregar perfil...", menu: "Menu" },
+    en: { checkingSession: "Checking session...", noProfile: "Your account doesn't have a profile assigned on this platform yet.", noProfileDetail: "Ask the Administrator to assign you a role and department on the \"Users\" page.", error: "Error", loadingProfile: "Loading profile...", menu: "Menu" },
+    fr: { checkingSession: "Vérification de la session...", noProfile: "Ton compte n'a pas encore de profil attribué sur cette plateforme.", noProfileDetail: "Demande à l'Administrateur de t'attribuer un rôle et un département dans la page \"Utilisateurs\".", error: "Erreur", loadingProfile: "Chargement du profil...", menu: "Menu" },
+    es: { checkingSession: "Verificando sesión...", noProfile: "Tu cuenta aún no tiene un perfil asignado en esta plataforma.", noProfileDetail: "Pide al Administrador que te asigne un rol y departamento en la página \"Usuarios\".", error: "Error", loadingProfile: "Cargando perfil...", menu: "Menú" },
+    cv: { checkingSession: "Ta verifika sesãu...", noProfile: "Bu konta inda ka tem un perfil atribuídu na es plataforma.", noProfileDetail: "Pidi Administradô atribuí-u un papel y dipartamentu na página \"Utilizadô\".", error: "Erru", loadingProfile: "Ta karega perfil...", menu: "Menu" },
+  },
+  dashboard: {
+    pt: { title: "Painel geral", subtitle: "Visão rápida da gestão dos departamentos", statPeople: "Pessoas cadastradas", statDepartments: "Departamentos", statSchedules: "Escalas futuras", statExpenses: "Gastos pendentes", upcoming: "Próximas escalas", noUpcoming: "Sem escalas futuras registadas ainda.", viewAllSchedules: "Ver todas as escalas", pendingApprovals: "Aprovações pendentes", noPending: "Nenhum gasto à espera de aprovação.", viewExpenses: "Ver gastos" },
+    en: { title: "Overview", subtitle: "A quick look at department management", statPeople: "People registered", statDepartments: "Departments", statSchedules: "Upcoming schedules", statExpenses: "Pending expenses", upcoming: "Upcoming schedules", noUpcoming: "No upcoming schedules yet.", viewAllSchedules: "View all schedules", pendingApprovals: "Pending approvals", noPending: "No expenses waiting for approval.", viewExpenses: "View expenses" },
+    fr: { title: "Vue d'ensemble", subtitle: "Aperçu rapide de la gestion des départements", statPeople: "Personnes enregistrées", statDepartments: "Départements", statSchedules: "Plannings à venir", statExpenses: "Dépenses en attente", upcoming: "Prochains plannings", noUpcoming: "Aucun planning à venir pour le moment.", viewAllSchedules: "Voir tous les plannings", pendingApprovals: "Approbations en attente", noPending: "Aucune dépense en attente d'approbation.", viewExpenses: "Voir les dépenses" },
+    es: { title: "Panel general", subtitle: "Vista rápida de la gestión de departamentos", statPeople: "Personas registradas", statDepartments: "Departamentos", statSchedules: "Próximos horarios", statExpenses: "Gastos pendientes", upcoming: "Próximos horarios", noUpcoming: "Aún no hay horarios próximos registrados.", viewAllSchedules: "Ver todos los horarios", pendingApprovals: "Aprobaciones pendientes", noPending: "No hay gastos esperando aprobación.", viewExpenses: "Ver gastos" },
+    cv: { title: "Painel jeral", subtitle: "Vison rápidu di jestão di dipartamentus", statPeople: "Pesoas kadastradu", statDepartments: "Dipartamentus", statSchedules: "Skala futuru", statExpenses: "Gastu pendenti", upcoming: "Skala ki ta bin", noUpcoming: "Inda ka tem skala futuru rejistradu.", viewAllSchedules: "Odja tudu skala", pendingApprovals: "Aprovason pendenti", noPending: "Nenhun gastu ta spera aprovason.", viewExpenses: "Odja gastu" },
+  },
+  pessoas: {
+    pt: { title: "Pessoas", subtitle: "Contactos, disponibilidade e funções por departamento", newPerson: "Nova pessoa", editPerson: "Editar pessoa" },
+    en: { title: "People", subtitle: "Contacts, availability and roles per department", newPerson: "New person", editPerson: "Edit person" },
+    fr: { title: "Personnes", subtitle: "Contacts, disponibilités et fonctions par département", newPerson: "Nouvelle personne", editPerson: "Modifier la personne" },
+    es: { title: "Personas", subtitle: "Contactos, disponibilidad y funciones por departamento", newPerson: "Nueva persona", editPerson: "Editar persona" },
+    cv: { title: "Pesoas", subtitle: "Kontatu, disponibilidadi y funson pa dipartamentu", newPerson: "Pesoa nobu", editPerson: "Edita pesoa" },
+  },
+  departamentos: {
+    pt: { title: "Departamentos", subtitle: "Os 12 departamentos da CCEA Famalicão e os seus líderes" },
+    en: { title: "Departments", subtitle: "CCEA Famalicão's 12 departments and their leaders" },
+    fr: { title: "Départements", subtitle: "Les 12 départements de la CCEA Famalicão et leurs responsables" },
+    es: { title: "Departamentos", subtitle: "Los 12 departamentos de CCEA Famalicão y sus líderes" },
+    cv: { title: "Dipartamentus", subtitle: "12 dipartamentu di CCEA Famalicão y se líderes" },
+  },
+  funcoes: {
+    pt: { title: "Funções", subtitle: "Só o Administrador pode criar ou editar funções por departamento", newRole: "Criar função" },
+    en: { title: "Roles", subtitle: "Only the Administrator can create or edit roles per department", newRole: "Create role" },
+    fr: { title: "Fonctions", subtitle: "Seul l'Administrateur peut créer ou modifier des fonctions par département", newRole: "Créer une fonction" },
+    es: { title: "Funciones", subtitle: "Solo el Administrador puede crear o editar funciones por departamento", newRole: "Crear función" },
+    cv: { title: "Funson", subtitle: "Sô Administradô pode kria ô edita funson pa dipartamentu", newRole: "Kria funson" },
+  },
+  escalas: {
+    pt: {
+      title: "Escalas", subtitle: "Montagem mensal de escalas por departamento", titleMembro: "A minha escala", subtitleMembro: "Os dias em que estás escalado", newSchedule: "Nova escala", filterMonth: "Filtrar por mês", noneFound: "Nenhuma escala encontrada.",
+      notLinked1: "A tua conta ainda não está ligada a uma pessoa da escala, por isso estás a ver a escala de todo o departamento.", notLinked2: "Pede ao Administrador para te ligar na página \"Utilizadores\".",
+      sessionsCount: "{n} sessão(ões)", daySessions: "Sessões do dia", details: "Detalhes da escala", participants: "Participantes ({n})", addPerson: "Adicionar pessoa", pastDayNote: "Este dia já passou — não é possível adicionar novos participantes.", noParticipants: "Sem participantes.",
+      addPersonTitle: "Adicionar pessoa a esta escala", alreadyScheduled: "(já escalado nesta sessão)", canProceed: "Pode continuar — a decisão final é do líder.",
+      conflictGeneric: "Esta pessoa já está escalada noutro departamento nesta mesma data/período.", conflictNamed: "Esta pessoa já está escalada em \"{dept}\" nesta mesma data/período.",
+      unavailable: "Esta pessoa indicou não ter disponibilidade aos {day}s.", overload: "Esta pessoa ficaria escalada em {count} departamentos diferentes neste mesmo dia — confirma que não está sobrecarregada.",
+      pastDateError: "Não é possível marcar uma escala para um dia que já passou.", saveSchedule: "Guardar escala",
+    },
+    en: {
+      title: "Schedules", subtitle: "Monthly scheduling per department", titleMembro: "My schedule", subtitleMembro: "The days you're scheduled", newSchedule: "New schedule", filterMonth: "Filter by month", noneFound: "No schedules found.",
+      notLinked1: "Your account isn't linked to a schedule person yet, so you're seeing the whole department's schedule.", notLinked2: "Ask the Administrator to link you on the \"Users\" page.",
+      sessionsCount: "{n} session(s)", daySessions: "Sessions of the day", details: "Schedule details", participants: "Participants ({n})", addPerson: "Add person", pastDayNote: "This day has already passed — new participants can't be added.", noParticipants: "No participants.",
+      addPersonTitle: "Add person to this schedule", alreadyScheduled: "(already scheduled in this session)", canProceed: "You can proceed — the final call is the leader's.",
+      conflictGeneric: "This person is already scheduled in another department for this same date/period.", conflictNamed: "This person is already scheduled in \"{dept}\" for this same date/period.",
+      unavailable: "This person indicated they're not available on {day}s.", overload: "This person would be scheduled in {count} different departments on this same day — please confirm they're not overloaded.",
+      pastDateError: "You can't schedule something for a day that has already passed.", saveSchedule: "Save schedule",
+    },
+    fr: {
+      title: "Plannings", subtitle: "Planification mensuelle par département", titleMembro: "Mon planning", subtitleMembro: "Les jours où tu es planifié(e)", newSchedule: "Nouveau planning", filterMonth: "Filtrer par mois", noneFound: "Aucun planning trouvé.",
+      notLinked1: "Ton compte n'est pas encore lié à une personne du planning, tu vois donc le planning de tout le département.", notLinked2: "Demande à l'Administrateur de te lier dans la page \"Utilisateurs\".",
+      sessionsCount: "{n} session(s)", daySessions: "Sessions du jour", details: "Détails du planning", participants: "Participants ({n})", addPerson: "Ajouter une personne", pastDayNote: "Ce jour est déjà passé — impossible d'ajouter de nouveaux participants.", noParticipants: "Aucun participant.",
+      addPersonTitle: "Ajouter une personne à ce planning", alreadyScheduled: "(déjà planifié dans cette session)", canProceed: "Tu peux continuer — la décision finale revient au responsable.",
+      conflictGeneric: "Cette personne est déjà planifiée dans un autre département à cette même date/période.", conflictNamed: "Cette personne est déjà planifiée dans \"{dept}\" à cette même date/période.",
+      unavailable: "Cette personne a indiqué ne pas être disponible le {day}.", overload: "Cette personne serait planifiée dans {count} départements différents ce même jour — vérifie qu'elle n'est pas surchargée.",
+      pastDateError: "Impossible de planifier un jour déjà passé.", saveSchedule: "Enregistrer le planning",
+    },
+    es: {
+      title: "Horarios", subtitle: "Programación mensual por departamento", titleMembro: "Mi horario", subtitleMembro: "Los días en que estás programado", newSchedule: "Nuevo horario", filterMonth: "Filtrar por mes", noneFound: "No se encontraron horarios.",
+      notLinked1: "Tu cuenta aún no está vinculada a una persona del horario, por eso ves el horario de todo el departamento.", notLinked2: "Pide al Administrador que te vincule en la página \"Usuarios\".",
+      sessionsCount: "{n} sesión(es)", daySessions: "Sesiones del día", details: "Detalles del horario", participants: "Participantes ({n})", addPerson: "Añadir persona", pastDayNote: "Este día ya pasó — no se pueden añadir nuevos participantes.", noParticipants: "Sin participantes.",
+      addPersonTitle: "Añadir persona a este horario", alreadyScheduled: "(ya programado en esta sesión)", canProceed: "Puedes continuar — la decisión final es del líder.",
+      conflictGeneric: "Esta persona ya está programada en otro departamento en esta misma fecha/período.", conflictNamed: "Esta persona ya está programada en \"{dept}\" en esta misma fecha/período.",
+      unavailable: "Esta persona indicó no tener disponibilidad los {day}.", overload: "Esta persona quedaría programada en {count} departamentos diferentes este mismo día — confirma que no está sobrecargada.",
+      pastDateError: "No es posible programar un día que ya pasó.", saveSchedule: "Guardar horario",
+    },
+    cv: {
+      title: "Skala", subtitle: "Monta skala pa mes pa dipartamentu", titleMembro: "Nha skala", subtitleMembro: "Dia ki bu ta skaladu", newSchedule: "Skala nobu", filterMonth: "Filtra pa mes", noneFound: "Nenhun skala atxadu.",
+      notLinked1: "Bu konta inda ka sta ligadu ku un pesoa di skala, pur isu bu sta odja skala di tudu dipartamentu.", notLinked2: "Pidi Administradô liga-u na página \"Utilizadô\".",
+      sessionsCount: "{n} sesón", daySessions: "Sesón di dia", details: "Detalhi di skala", participants: "Partisipanti ({n})", addPerson: "Adisiona pesoa", pastDayNote: "Es dia dja pasa — ka ta pode adisiona más partisipanti.", noParticipants: "Sen partisipanti.",
+      addPersonTitle: "Adisiona pesoa na es skala", alreadyScheduled: "(dja skaladu na es sesón)", canProceed: "Bu pode kontinua — disison final é di líder.",
+      conflictGeneric: "Es pesoa dja sta skaladu na otu dipartamentu na mesmu data/períodu.", conflictNamed: "Es pesoa dja sta skaladu na \"{dept}\" na mesmu data/períodu.",
+      unavailable: "Es pesoa flâ ma e ka ten disponibilidadi na {day}.", overload: "Es pesoa fika skaladu na {count} dipartamentu diferenti na mesmu dia — konfirma ma e ka sta sobrekargadu.",
+      pastDateError: "Ka ta pode marka skala pa un dia ki dja pasa.", saveSchedule: "Guarda skala",
+    },
+  },
+  inventario: {
+    pt: { title: "Inventário", subtitle: "Itens por departamento — equipamentos não são partilhados entre departamentos", newItem: "Novo item", noItems: "Sem itens registados.", editItem: "Editar item" },
+    en: { title: "Inventory", subtitle: "Items per department — equipment is not shared between departments", newItem: "New item", noItems: "No items registered.", editItem: "Edit item" },
+    fr: { title: "Inventaire", subtitle: "Articles par département — le matériel n'est pas partagé entre départements", newItem: "Nouvel article", noItems: "Aucun article enregistré.", editItem: "Modifier l'article" },
+    es: { title: "Inventario", subtitle: "Artículos por departamento — el equipo no se comparte entre departamentos", newItem: "Nuevo artículo", noItems: "No hay artículos registrados.", editItem: "Editar artículo" },
+    cv: { title: "Inventáriu", subtitle: "Item pa dipartamentu — ekipamentu ka ta partilhadu entri dipartamentus", newItem: "Item nobu", noItems: "Nenhun item rejistradu.", editItem: "Edita item" },
+  },
+  gastos: {
+    pt: { title: "Gastos", subtitle: "Todo gasto fica pendente até aprovação do Administrador", newExpense: "Registar gasto", noExpenses: "Nenhum gasto registado.", filterState: "Filtrar por estado", statePending: "Pendente", stateApproved: "Aprovado", stateRejected: "Rejeitado", colDate: "Data", colValue: "Valor", submitForApproval: "Enviar para aprovação" },
+    en: { title: "Expenses", subtitle: "Every expense stays pending until approved by the Administrator", newExpense: "Log expense", noExpenses: "No expenses logged.", filterState: "Filter by status", statePending: "Pending", stateApproved: "Approved", stateRejected: "Rejected", colDate: "Date", colValue: "Amount", submitForApproval: "Submit for approval" },
+    fr: { title: "Dépenses", subtitle: "Chaque dépense reste en attente jusqu'à l'approbation de l'Administrateur", newExpense: "Enregistrer une dépense", noExpenses: "Aucune dépense enregistrée.", filterState: "Filtrer par statut", statePending: "En attente", stateApproved: "Approuvé", stateRejected: "Rejeté", colDate: "Date", colValue: "Montant", submitForApproval: "Soumettre pour approbation" },
+    es: { title: "Gastos", subtitle: "Todo gasto queda pendiente hasta la aprobación del Administrador", newExpense: "Registrar gasto", noExpenses: "No hay gastos registrados.", filterState: "Filtrar por estado", statePending: "Pendiente", stateApproved: "Aprobado", stateRejected: "Rechazado", colDate: "Fecha", colValue: "Valor", submitForApproval: "Enviar para aprobación" },
+    cv: { title: "Gastu", subtitle: "Tudu gastu ta fika pendenti tê aprovason di Administradô", newExpense: "Rejista gastu", noExpenses: "Nenhun gastu rejistradu.", filterState: "Filtra pa estadu", statePending: "Pendenti", stateApproved: "Aprovadu", stateRejected: "Rejeitadu", colDate: "Data", colValue: "Valor", submitForApproval: "Manda pa aprovason" },
+  },
+  relatorios: {
+    pt: { title: "Relatórios", subtitle: "Escalas, financeiro e inventário", tabSchedules: "Histórico de escalas", tabFinance: "Financeiro por departamento", tabInventory: "Estado do inventário", colMonth: "Mês", colApprovedTotal: "Total aprovado", noHistory: "Sem histórico.", noApproved: "Sem gastos aprovados ainda.", noItems: "Sem itens." },
+    en: { title: "Reports", subtitle: "Schedules, finance and inventory", tabSchedules: "Schedule history", tabFinance: "Finance by department", tabInventory: "Inventory status", colMonth: "Month", colApprovedTotal: "Approved total", noHistory: "No history.", noApproved: "No approved expenses yet.", noItems: "No items." },
+    fr: { title: "Rapports", subtitle: "Plannings, finances et inventaire", tabSchedules: "Historique des plannings", tabFinance: "Finances par département", tabInventory: "État de l'inventaire", colMonth: "Mois", colApprovedTotal: "Total approuvé", noHistory: "Aucun historique.", noApproved: "Aucune dépense approuvée pour le moment.", noItems: "Aucun article." },
+    es: { title: "Informes", subtitle: "Horarios, finanzas e inventario", tabSchedules: "Historial de horarios", tabFinance: "Finanzas por departamento", tabInventory: "Estado del inventario", colMonth: "Mes", colApprovedTotal: "Total aprobado", noHistory: "Sin historial.", noApproved: "Aún no hay gastos aprobados.", noItems: "Sin artículos." },
+    cv: { title: "Relatóriu", subtitle: "Skala, finansa y inventáriu", tabSchedules: "Istóriku di skala", tabFinance: "Finansa pa dipartamentu", tabInventory: "Estadu di inventáriu", colMonth: "Mes", colApprovedTotal: "Total aprovadu", noHistory: "Sen istóriku.", noApproved: "Inda ka tem gastu aprovadu.", noItems: "Sen item." },
+  },
+  auditoria: {
+    pt: { title: "Log de auditoria", subtitle: "Quem cadastrou ou editou o quê, e quando", when: "Quando", who: "Quem", action: "Ação", noRecords: "Sem registos ainda." },
+    en: { title: "Audit Log", subtitle: "Who created or edited what, and when", when: "When", who: "Who", action: "Action", noRecords: "No records yet." },
+    fr: { title: "Journal d'audit", subtitle: "Qui a créé ou modifié quoi, et quand", when: "Quand", who: "Qui", action: "Action", noRecords: "Aucun enregistrement pour le moment." },
+    es: { title: "Registro de auditoría", subtitle: "Quién creó o editó qué, y cuándo", when: "Cuándo", who: "Quién", action: "Acción", noRecords: "Aún no hay registros." },
+    cv: { title: "Registu di auditoria", subtitle: "Ken ki kadastra ô edita kê, y kandu", when: "Kandu", who: "Ken", action: "Ason", noRecords: "Inda ka tem registu." },
+  },
+  utilizadores: {
+    pt: { title: "Utilizadores", subtitle: "Cria contas de login e atribui papel/departamento — tudo pela app", newUser: "Criar utilizador", colName: "Nome", colRole: "Papel", colDept: "Departamento", colPerson: "Pessoa ligada", noUsers: "Nenhum utilizador ainda." },
+    en: { title: "Users", subtitle: "Create login accounts and assign role/department — all from the app", newUser: "Create user", colName: "Name", colRole: "Role", colDept: "Department", colPerson: "Linked person", noUsers: "No users yet." },
+    fr: { title: "Utilisateurs", subtitle: "Crée des comptes de connexion et attribue rôle/département — tout depuis l'application", newUser: "Créer un utilisateur", colName: "Nom", colRole: "Rôle", colDept: "Département", colPerson: "Personne liée", noUsers: "Aucun utilisateur pour le moment." },
+    es: { title: "Usuarios", subtitle: "Crea cuentas de acceso y asigna rol/departamento — todo desde la app", newUser: "Crear usuario", colName: "Nombre", colRole: "Rol", colDept: "Departamento", colPerson: "Persona vinculada", noUsers: "Aún no hay usuarios." },
+    cv: { title: "Utilizadô", subtitle: "Kria konta di login y atribuí papel/dipartamentu — tudu na app", newUser: "Kria utilizadô", colName: "Nomi", colRole: "Papel", colDept: "Dipartamentu", colPerson: "Pesoa ligadu", noUsers: "Inda ka tem utilizadô." },
+  },
+  fields: {
+    pt: { fullName: "Nome completo", contact: "Contacto", contactPlaceholder: "Telefone ou email", availability: "Disponibilidade (dias em que pode servir)", deptsAndRoles: "Departamentos e funções", noRolesInDept: "Sem funções cadastradas neste departamento.", leaders: "Líder(es) — separados por vírgula", leadersPlaceholder: "Ex: João Silva", peopleCount: "pessoa(s)", itemsCount: "item(ns)", roleName: "Nome da função", noRoles: "Sem funções.", role: "Função", person: "Pessoa", date: "Data", period: "Período", itemName: "Nome do item", location: "Localização", conservation: "Estado de conservação", value: "Valor (€)", category: "Categoria", description: "Descrição", descriptionPlaceholder: "Detalhes do gasto...", state: "Estado" },
+    en: { fullName: "Full name", contact: "Contact", contactPlaceholder: "Phone or email", availability: "Availability (days available to serve)", deptsAndRoles: "Departments and roles", noRolesInDept: "No roles registered in this department yet.", leaders: "Leader(s) — comma separated", leadersPlaceholder: "e.g. John Smith", peopleCount: "people", itemsCount: "item(s)", roleName: "Role name", noRoles: "No roles.", role: "Role", person: "Person", date: "Date", period: "Period", itemName: "Item name", location: "Location", conservation: "Condition", value: "Amount (€)", category: "Category", description: "Description", descriptionPlaceholder: "Expense details...", state: "State" },
+    fr: { fullName: "Nom complet", contact: "Contact", contactPlaceholder: "Téléphone ou email", availability: "Disponibilité (jours disponibles pour servir)", deptsAndRoles: "Départements et fonctions", noRolesInDept: "Aucune fonction enregistrée dans ce département.", leaders: "Responsable(s) — séparés par une virgule", leadersPlaceholder: "ex : Jean Dupont", peopleCount: "personne(s)", itemsCount: "article(s)", roleName: "Nom de la fonction", noRoles: "Aucune fonction.", role: "Fonction", person: "Personne", date: "Date", period: "Période", itemName: "Nom de l'article", location: "Emplacement", conservation: "État de conservation", value: "Montant (€)", category: "Catégorie", description: "Description", descriptionPlaceholder: "Détails de la dépense...", state: "État" },
+    es: { fullName: "Nombre completo", contact: "Contacto", contactPlaceholder: "Teléfono o correo", availability: "Disponibilidad (días disponibles para servir)", deptsAndRoles: "Departamentos y funciones", noRolesInDept: "Aún no hay funciones registradas en este departamento.", leaders: "Líder(es) — separados por coma", leadersPlaceholder: "ej: Juan Pérez", peopleCount: "persona(s)", itemsCount: "artículo(s)", roleName: "Nombre de la función", noRoles: "Sin funciones.", role: "Función", person: "Persona", date: "Fecha", period: "Período", itemName: "Nombre del artículo", location: "Ubicación", conservation: "Estado de conservación", value: "Valor (€)", category: "Categoría", description: "Descripción", descriptionPlaceholder: "Detalles del gasto...", state: "Estado" },
+    cv: { fullName: "Nomi kompletu", contact: "Kontatu", contactPlaceholder: "Telefoni ô email", availability: "Disponibilidadi (dia ki pode sirbi)", deptsAndRoles: "Dipartamentu y funson", noRolesInDept: "Inda ka tem funson rejistradu na es dipartamentu.", leaders: "Líder(s) — separadu pa vírgula", leadersPlaceholder: "Iz: João Silva", peopleCount: "pesoa(s)", itemsCount: "item(s)", roleName: "Nomi di funson", noRoles: "Sen funson.", role: "Funson", person: "Pesoa", date: "Data", period: "Períodu", itemName: "Nomi di item", location: "Lokalizason", conservation: "Estadu di konservason", value: "Valor (€)", category: "Kategoria", description: "Deskrison", descriptionPlaceholder: "Detalhi di gastu...", state: "Estadu" },
+  },
+  diasSemana: {
+    pt: ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"],
+    en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    fr: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
+    es: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+    cv: ["Dumingu", "Sigunda", "Tersa", "Kuarta", "Kinta", "Sesta", "Sábadu"],
+  },
+  periodos: {
+    pt: ["Manhã", "Tarde", "Noite"],
+    en: ["Morning", "Afternoon", "Evening"],
+    fr: ["Matin", "Après-midi", "Soir"],
+    es: ["Mañana", "Tarde", "Noche"],
+    cv: ["Manhan", "Tardi", "Noti"],
+  },
+  categoriasGasto: {
+    pt: ["Manutenção", "Evento", "Material", "Outro"],
+    en: ["Maintenance", "Event", "Material", "Other"],
+    fr: ["Entretien", "Événement", "Matériel", "Autre"],
+    es: ["Mantenimiento", "Evento", "Material", "Otro"],
+    cv: ["Manutenson", "Evento", "Material", "Otu"],
+  },
+};
+
+function buildTranslations() {
+  const langs = LANGUAGES.map(l => l.code);
+  const out = {};
+  langs.forEach(l => { out[l] = {}; });
+  Object.entries(dict).forEach(([section, byLang]) => {
+    langs.forEach(l => {
+      out[l][section] = byLang[l] || byLang.pt;
+    });
+  });
+  return out;
+}
+
+const translations = buildTranslations();
+
+const LanguageContext = createContext(null);
+
+export function LanguageProvider({ children }) {
+  const [lang, setLangState] = useState(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored && translations[stored]) return stored;
+    } catch {}
+    return "pt";
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
+  }, [lang]);
+
+  function setLang(code) {
+    if (translations[code]) setLangState(code);
+  }
+
+  function t(path, vars) {
+    const [section, key] = path.split(".");
+    let str = translations[lang]?.[section]?.[key] ?? translations.pt?.[section]?.[key] ?? path;
+    if (vars) {
+      Object.entries(vars).forEach(([k, v]) => {
+        str = str.replaceAll(`{${k}}`, v);
+      });
+    }
+    return str;
+  }
+
+  function trOption(listName, ptValue) {
+    const ptList = dict[listName]?.pt;
+    if (!ptList) return ptValue;
+    const idx = ptList.indexOf(ptValue);
+    if (idx === -1) return ptValue;
+    return dict[listName]?.[lang]?.[idx] ?? ptValue;
+  }
+
+  return (
+    <LanguageContext.Provider value={{ lang, setLang, t, trOption }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const ctx = useContext(LanguageContext);
+  if (!ctx) throw new Error("useLanguage deve ser usado dentro de <LanguageProvider>");
+  return ctx;
+}

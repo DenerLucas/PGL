@@ -6,15 +6,17 @@ import { supabase } from "../lib/supabaseClient";
 import { criarUtilizador, gerarPasswordAleatoria, removerUtilizador } from "../lib/adminApi";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 export default function Utilizadores() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const { departamentos, pessoas, addLog } = useChurchData();
   const [perfis, setPerfis] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState(null);
-  const currentUserName = userLabel(profile, departamentos);
+  const currentUserName = userLabel(profile, departamentos, t);
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -40,28 +42,29 @@ export default function Utilizadores() {
     <div>
       <SectionTitle
         icon={UserCog}
-        title="Utilizadores"
-        subtitle="Cria contas de login e atribui papel/departamento — tudo pela app"
-        action={<Button onClick={() => setModalOpen(true)}><Plus size={16} /> Criar utilizador</Button>}
+        title={t("utilizadores.title")}
+        subtitle={t("utilizadores.subtitle")}
+        action={<Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("utilizadores.newUser")}</Button>}
       />
 
       <Card>
         <TableScroll><table>
-          <thead><tr><th>Nome</th><th>Papel</th><th>Departamento</th><th>Pessoa ligada</th><th></th></tr></thead>
+          <thead><tr><th>{t("utilizadores.colName")}</th><th>{t("utilizadores.colRole")}</th><th>{t("utilizadores.colDept")}</th><th>{t("utilizadores.colPerson")}</th><th></th></tr></thead>
           <tbody>
             {perfis.map((p) => {
               const dep = departamentos.find(d => d.id === p.departamento_id);
               const pessoaLigada = pessoas.find(ps => ps.id === p.pessoa_id);
               const tone = p.papel === "admin" ? "info" : p.papel === "lider" ? "comunidade" : "valores";
+              const papelLabel = p.papel === "admin" ? t("common.roleAdmin") : p.papel === "lider" ? t("common.roleLider") : t("common.roleMembro");
               return (
                 <tr key={p.id}>
                   <td style={{ fontWeight: 600 }}>{p.nome}</td>
-                  <td><Pill tone={tone}>{p.papel}</Pill></td>
+                  <td><Pill tone={tone}>{papelLabel}</Pill></td>
                   <td>{dep?.nome || "—"}</td>
                   <td>{pessoaLigada?.nome || "—"}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <Button variant="secondary" onClick={() => setEditando(p)} style={{ padding: "6px 10px" }}>Editar</Button>
+                      <Button variant="secondary" onClick={() => setEditando(p)} style={{ padding: "6px 10px" }}>{t("common.edit")}</Button>
                       {p.id !== profile.id && (
                         <button onClick={() => removerPerfil(p)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}>
                           <Trash2 size={14} />
@@ -73,7 +76,7 @@ export default function Utilizadores() {
               );
             })}
             {!loading && perfis.length === 0 && (
-              <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>Nenhum utilizador ainda.</td></tr>
+              <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("utilizadores.noUsers")}</td></tr>
             )}
           </tbody>
         </table></TableScroll>

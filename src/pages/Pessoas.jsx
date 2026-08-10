@@ -4,9 +4,11 @@ import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select, Tabl
 import { COLORS, DIAS_SEMANA, userLabel } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 export default function Pessoas() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const { pessoas, departamentos, funcoes, pessoasActions } = useChurchData();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -15,7 +17,7 @@ export default function Pessoas() {
   const isLider = profile.papel === "lider";
   const myDeptId = profile.departamentoId;
   const canManage = isAdmin || isLider;
-  const currentUserName = userLabel(profile, departamentos);
+  const currentUserName = userLabel(profile, departamentos, t);
 
   function openNew() {
     setEditing({ id: null, nome: "", contacto: "", disponibilidade: [], atribuicoes: [] });
@@ -43,9 +45,9 @@ export default function Pessoas() {
     <div>
       <SectionTitle
         icon={Users}
-        title="Pessoas"
-        subtitle="Contactos, disponibilidade e funções por departamento"
-        action={canManage && <Button onClick={openNew}><Plus size={16} /> Nova pessoa</Button>}
+        title={t("pessoas.title")}
+        subtitle={t("pessoas.subtitle")}
+        action={canManage && <Button onClick={openNew}><Plus size={16} /> {t("pessoas.newPerson")}</Button>}
       />
       <Card>
         <TableScroll><table>
@@ -83,7 +85,7 @@ export default function Pessoas() {
                 {canManage && (
                   <td>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <Button variant="secondary" onClick={() => { setEditing(p); setModalOpen(true); }} style={{ padding: "6px 10px" }}>Editar</Button>
+                      <Button variant="secondary" onClick={() => { setEditing(p); setModalOpen(true); }} style={{ padding: "6px 10px" }}>{t("common.edit")}</Button>
                       {isAdmin && <Button variant="danger" onClick={() => remove(p)} style={{ padding: "6px 8px" }}><Trash2 size={14} /></Button>}
                     </div>
                   </td>
@@ -113,6 +115,7 @@ export default function Pessoas() {
 }
 
 function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClose, onSave }) {
+  const { t, trOption } = useLanguage();
   const [nome, setNome] = useState(pessoa.nome);
   const [contacto, setContacto] = useState(pessoa.contacto);
   const [disponibilidade, setDisponibilidade] = useState(pessoa.disponibilidade);
@@ -141,12 +144,12 @@ function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClos
   }
 
   return (
-    <Modal title={pessoa.id ? "Editar pessoa" : "Nova pessoa"} onClose={onClose} wide>
+    <Modal title={pessoa.id ? t("pessoas.editPerson") : t("pessoas.newPerson")} onClose={onClose} wide>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <Field label="Nome"><TextInput value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome completo" /></Field>
-        <Field label="Contacto"><TextInput value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="Telefone ou email" /></Field>
+        <Field label={t("common.name")}><TextInput value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t("fields.fullName")} /></Field>
+        <Field label={t("fields.contact")}><TextInput value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder={t("fields.contactPlaceholder")} /></Field>
 
-        <Field label="Disponibilidade (dias em que pode servir)">
+        <Field label={t("fields.availability")}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {DIAS_SEMANA.map((dia) => (
               <button
@@ -160,7 +163,7 @@ function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClos
                   color: disponibilidade.includes(dia) ? "#fff" : COLORS.textSoft
                 }}
               >
-                {dia}
+                {trOption("diasSemana", dia)}
               </button>
             ))}
           </div>
@@ -168,8 +171,8 @@ function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClos
 
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>Departamentos e funções</span>
-            <Button variant="secondary" onClick={addAtribuicao} style={{ padding: "5px 10px", fontSize: "0.78rem" }}><Plus size={13} /> Adicionar</Button>
+            <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>{t("fields.deptsAndRoles")}</span>
+            <Button variant="secondary" onClick={addAtribuicao} style={{ padding: "5px 10px", fontSize: "0.78rem" }}><Plus size={13} /> {t("common.add")}</Button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {atribuicoes.map((a, idx) => {
@@ -198,7 +201,7 @@ function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClos
                         {f.nome}
                       </button>
                     ))}
-                    {funcoesDoDept.length === 0 && <span style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>Sem funções cadastradas neste departamento.</span>}
+                    {funcoesDoDept.length === 0 && <span style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>{t("fields.noRolesInDept")}</span>}
                   </div>
                 </Card>
               );
@@ -207,9 +210,9 @@ function PessoaModal({ pessoa, departamentos, funcoes, isAdmin, myDeptId, onClos
         </div>
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
           <Button disabled={!nome.trim()} onClick={() => onSave({ ...pessoa, nome, contacto, disponibilidade, atribuicoes })}>
-            <Check size={16} /> Guardar
+            <Check size={16} /> {t("common.save")}
           </Button>
         </div>
       </div>

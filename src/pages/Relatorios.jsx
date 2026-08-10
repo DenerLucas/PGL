@@ -4,9 +4,11 @@ import { Card, SectionTitle, Button, Pill, TableScroll } from "../components/ui"
 import { COLORS, fmtDate, fmtMoney } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 export default function Relatorios() {
   const { profile } = useAuth();
+  const { t, trOption } = useLanguage();
   const { departamentos, pessoas, funcoes, escalas, inventario, gastos } = useChurchData();
   const [aba, setAba] = useState("escalas");
 
@@ -34,12 +36,12 @@ export default function Relatorios() {
 
   return (
     <div>
-      <SectionTitle icon={FileBarChart} title="Relatórios" subtitle="Escalas, financeiro e inventário" />
+      <SectionTitle icon={FileBarChart} title={t("relatorios.title")} subtitle={t("relatorios.subtitle")} />
       <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
         {[
-          ["escalas", "Histórico de escalas"],
-          ["financeiro", "Financeiro por departamento"],
-          ["inventario", "Estado do inventário"],
+          ["escalas", t("relatorios.tabSchedules")],
+          ["financeiro", t("relatorios.tabFinance")],
+          ["inventario", t("relatorios.tabInventory")],
         ].map(([key, label]) => (
           <Button key={key} variant={aba === key ? "primary" : "secondary"} onClick={() => setAba(key)}>{label}</Button>
         ))}
@@ -48,7 +50,7 @@ export default function Relatorios() {
       {aba === "escalas" && (
         <Card>
           <TableScroll><table>
-            <thead><tr><th>Data</th><th>Período</th><th>Departamento</th><th>Função</th><th>Pessoa</th></tr></thead>
+            <thead><tr><th>{t("fields.date")}</th><th>{t("fields.period")}</th><th>{t("common.department")}</th><th>{t("fields.role")}</th><th>{t("fields.person")}</th></tr></thead>
             <tbody>
               {[...escalasVisiveis].sort((a, b) => b.data.localeCompare(a.data)).map((e) => {
                 const dep = departamentos.find(d => d.id === e.departamentoId);
@@ -56,12 +58,12 @@ export default function Relatorios() {
                 const fun = funcoes.find(f => f.id === e.funcaoId);
                 return (
                   <tr key={e.id}>
-                    <td>{fmtDate(e.data)}</td><td>{e.periodo}</td><td>{dep?.nome}</td>
+                    <td>{fmtDate(e.data)}</td><td>{trOption("periodos", e.periodo)}</td><td>{dep?.nome}</td>
                     <td style={{ color: COLORS.textSoft }}>{fun?.nome}</td><td style={{ fontWeight: 600 }}>{pessoa?.nome}</td>
                   </tr>
                 );
               })}
-              {escalasVisiveis.length === 0 && <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>Sem histórico.</td></tr>}
+              {escalasVisiveis.length === 0 && <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("relatorios.noHistory")}</td></tr>}
             </tbody>
           </table></TableScroll>
         </Card>
@@ -70,12 +72,12 @@ export default function Relatorios() {
       {aba === "financeiro" && (
         <Card>
           <TableScroll><table>
-            <thead><tr><th>Departamento</th><th>Mês</th><th>Total aprovado</th></tr></thead>
+            <thead><tr><th>{t("common.department")}</th><th>{t("relatorios.colMonth")}</th><th>{t("relatorios.colApprovedTotal")}</th></tr></thead>
             <tbody>
               {financeiroPorDept.map((row, i) => (
                 <tr key={i}><td>{row.dep}</td><td>{row.mes}</td><td style={{ fontWeight: 700, color: COLORS.info }}>{fmtMoney(row.total)}</td></tr>
               ))}
-              {financeiroPorDept.length === 0 && <tr><td colSpan={3} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>Sem gastos aprovados ainda.</td></tr>}
+              {financeiroPorDept.length === 0 && <tr><td colSpan={3} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("relatorios.noApproved")}</td></tr>}
             </tbody>
           </table></TableScroll>
         </Card>
@@ -84,7 +86,7 @@ export default function Relatorios() {
       {aba === "inventario" && (
         <Card>
           <TableScroll><table>
-            <thead><tr><th>Item</th><th>Departamento</th><th>Localização</th><th>Estado</th></tr></thead>
+            <thead><tr><th>{t("fields.itemName")}</th><th>{t("common.department")}</th><th>{t("fields.location")}</th><th>{t("fields.state")}</th></tr></thead>
             <tbody>
               {inventarioVisivel.map((i) => {
                 const dep = departamentos.find(d => d.id === i.departamentoId);
@@ -93,7 +95,7 @@ export default function Relatorios() {
                   <tr key={i.id}><td style={{ fontWeight: 600 }}>{i.nome}</td><td>{dep?.nome}</td><td>{i.localizacao || "—"}</td><td><Pill tone={tone}>{i.estado} / 5</Pill></td></tr>
                 );
               })}
-              {inventarioVisivel.length === 0 && <tr><td colSpan={4} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>Sem itens.</td></tr>}
+              {inventarioVisivel.length === 0 && <tr><td colSpan={4} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("relatorios.noItems")}</td></tr>}
             </tbody>
           </table></TableScroll>
         </Card>

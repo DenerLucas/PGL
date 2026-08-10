@@ -4,13 +4,15 @@ import { Card, SectionTitle, Button, Pill, Field, TextInput, Select } from "../c
 import { COLORS, userLabel } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../lib/i18n";
 
 export default function Funcoes() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const { departamentos, funcoes, funcoesActions } = useChurchData();
   const [novoNome, setNovoNome] = useState("");
   const [depId, setDepId] = useState(departamentos[0]?.id || "");
-  const currentUserName = userLabel(profile, departamentos);
+  const currentUserName = userLabel(profile, departamentos, t);
 
   async function addFuncao() {
     if (!novoNome.trim()) return;
@@ -29,19 +31,19 @@ export default function Funcoes() {
 
   return (
     <div>
-      <SectionTitle icon={Shield} title="Funções" subtitle="Só o Administrador pode criar ou editar funções por departamento" />
+      <SectionTitle icon={Shield} title={t("funcoes.title")} subtitle={t("funcoes.subtitle")} />
 
       <Card style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <Field label="Departamento">
+          <Field label={t("common.department")}>
             <Select value={depId} onChange={(e) => setDepId(e.target.value)}>
               {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
             </Select>
           </Field>
-          <Field label="Nome da função">
+          <Field label={t("fields.roleName")}>
             <TextInput value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Ex: Recepcionista" />
           </Field>
-          <Button onClick={addFuncao} disabled={!novoNome.trim()}><Plus size={16} /> Criar função</Button>
+          <Button onClick={addFuncao} disabled={!novoNome.trim()}><Plus size={16} /> {t("funcoes.newRole")}</Button>
         </div>
       </Card>
 
@@ -58,7 +60,7 @@ export default function Funcoes() {
                     <button onClick={() => removeFuncao(f)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><X size={14} /></button>
                   </div>
                 ))}
-                {funs.length === 0 && <span style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>Sem funções.</span>}
+                {funs.length === 0 && <span style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>{t("fields.noRoles")}</span>}
               </div>
             </Card>
           );

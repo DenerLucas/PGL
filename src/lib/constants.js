@@ -58,9 +58,11 @@ export function avatarTone(id) {
   for (let i = 0; i < (id || "").length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
-export function userLabel(profile, departamentos) {
+export function userLabel(profile, departamentos, t) {
   if (!profile) return "";
-  const papelLabel = profile.papel === "admin" ? "Administrador" : profile.papel === "lider" ? "Líder" : "Membro";
+  const papelLabel = t
+    ? (profile.papel === "admin" ? t("common.roleAdmin") : profile.papel === "lider" ? t("common.roleLider") : t("common.roleMembro"))
+    : (profile.papel === "admin" ? "Administrador" : profile.papel === "lider" ? "Líder" : "Membro");
   const dep = departamentos.find((d) => d.id === profile.departamentoId)?.nome;
   return dep ? `${profile.nome} (${papelLabel} — ${dep})` : `${profile.nome} (${papelLabel})`;
 }

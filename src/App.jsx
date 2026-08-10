@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { DataProvider } from "./context/DataContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LanguageProvider, useLanguage } from "./lib/i18n";
 import { COLORS } from "./lib/constants";
 import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
@@ -37,27 +38,28 @@ function RequireRole({ roles, children }) {
 
 function Shell() {
   const { authUser, profile, loading, error, signOut } = useAuth();
+  const { t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  if (loading) return <CenteredMessage>A verificar sessão...</CenteredMessage>;
+  if (loading) return <CenteredMessage>{t("app.checkingSession")}</CenteredMessage>;
   if (!authUser) return <Login />;
 
   if (error === "SEM_PERFIL") {
     return (
       <CenteredMessage color={COLORS.danger}>
         <div>
-          <p>A tua conta ainda não tem um perfil atribuído nesta plataforma.</p>
-          <p style={{ color: COLORS.textSoft, fontSize: "0.85rem" }}>Pede ao Administrador para te atribuir um papel e departamento na página "Utilizadores".</p>
+          <p>{t("app.noProfile")}</p>
+          <p style={{ color: COLORS.textSoft, fontSize: "0.85rem" }}>{t("app.noProfileDetail")}</p>
           <button onClick={signOut} style={{ marginTop: 12, background: "none", border: `1.5px solid ${COLORS.info}`, color: COLORS.info, borderRadius: 8, padding: "8px 16px", cursor: "pointer", fontWeight: 600 }}>
-            Sair
+            {t("sidebar.signOut")}
           </button>
         </div>
       </CenteredMessage>
     );
   }
 
-  if (error) return <CenteredMessage color={COLORS.danger}>Erro: {error}</CenteredMessage>;
-  if (!profile) return <CenteredMessage>A carregar perfil...</CenteredMessage>;
+  if (error) return <CenteredMessage color={COLORS.danger}>{t("app.error")}: {error}</CenteredMessage>;
+  if (!profile) return <CenteredMessage>{t("app.loadingProfile")}</CenteredMessage>;
 
   return (
     <DataProvider>
@@ -112,7 +114,7 @@ function Shell() {
               padding: "9px 14px", fontWeight: 600, fontSize: "0.85rem", cursor: "pointer"
             }}
           >
-            <Menu size={17} /> Menu
+            <Menu size={17} /> {t("app.menu")}
           </button>
 
           <Routes>
@@ -137,9 +139,11 @@ function Shell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Shell />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Shell />
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }
