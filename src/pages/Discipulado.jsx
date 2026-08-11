@@ -1,15 +1,72 @@
 import React, { useMemo, useState } from "react";
 import { Network, Plus, Trash2, AlertTriangle, Check } from "lucide-react";
 import { Card, SectionTitle, Button, Modal, Field, Select } from "../components/ui";
-import { COLORS, userLabel } from "../lib/constants";
+import { COLORS, userLabel, initials } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
 
-const NODE_W = 116;
-const NODE_H = 46;
-const H_GAP = 16;
-const V_GAP = 56;
+const NODE_W = 128;
+const NODE_H = 64;
+const H_GAP = 20;
+const V_GAP = 64;
+
+const GERACOES = [
+  { bg: COLORS.comunidade, fg: "#FFFFFF" },
+  { bg: COLORS.valores, fg: "#1D2926" },
+  { bg: "#C9D9C0", fg: "#1D2926" },
+];
+
+function connectorPath(px, py, cx, cy) {
+  const midY = (py + cy) / 2;
+  return `M ${px} ${py} C ${px} ${midY}, ${cx} ${midY}, ${cx} ${cy}`;
+}
+
+function TreeNode({ node, isRoot, depth, t }) {
+  const px = node.x * (NODE_W + H_GAP) + NODE_W / 2;
+  const py = node.y * (NODE_H + V_GAP);
+  const geracao = GERACOES[(depth - 1) % GERACOES.length] || GERACOES[0];
+  const avatarBg = isRoot ? "#F3EFE3" : geracao.bg;
+  const avatarFg = isRoot ? COLORS.info : geracao.fg;
+  const iniciais = initials(node.pessoa?.nome);
+
+  return (
+    <React.Fragment>
+      {node.children.map((c) => {
+        const cx = c.x * (NODE_W + H_GAP) + NODE_W / 2;
+        const cy = c.y * (NODE_H + V_GAP);
+        return (
+          <path
+            key={`ln-${c.id}`}
+            d={connectorPath(px, py + NODE_H, cx, cy)}
+            fill="none" stroke="#C7CBB8" strokeWidth="1.75" strokeLinecap="round"
+          />
+        );
+      })}
+      {node.children.map((c) => <TreeNode key={c.id} node={c} depth={depth + 1} t={t} />)}
+      <g>
+        <rect
+          x={px - NODE_W / 2} y={py} width={NODE_W} height={NODE_H} rx={14}
+          fill={isRoot ? COLORS.info : "#fff"} stroke={isRoot ? "none" : COLORS.border}
+          style={{ filter: "drop-shadow(0 1px 2px rgba(23,63,62,0.08))" }}
+        />
+        <circle cx={px} cy={py + 20} r={14} fill={avatarBg} />
+        <text x={px} y={py + 24} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={avatarFg}>{iniciais}</text>
+        <text x={px} y={py + 46} textAnchor="middle" fontSize="12" fontWeight="600" fill={isRoot ? "#F3EFE3" : COLORS.text}>
+          {node.pessoa?.nome || "?"}
+        </text>
+        {node.children.length > 0 && (
+          <g>
+            <rect x={px - 40} y={py + 52} width={80} height={15} rx={7.5} fill={isRoot ? "rgba(255,255,255,0.16)" : COLORS.missaoDark} />
+            <text x={px} y={py + 62.5} textAnchor="middle" fontSize="8.5" fontWeight="600" fill={isRoot ? "#F3EFE3" : COLORS.info}>
+              {t("discipulado.childrenCount", { n: node.children.length })}
+            </text>
+          </g>
+        )}
+      </g>
+    </React.Fragment>
+  );
+}
 
 // Constrói a floresta (várias árvores) a partir da lista plana de relações.
 // Uma "raiz" é qualquer pessoa que discipula alguém mas que ninguém, no
@@ -74,36 +131,6 @@ function getDescendentes(id, discipulados) {
   return resultado;
 }
 
-function TreeNode({ node, isRoot, t }) {
-  const px = node.x * (NODE_W + H_GAP) + NODE_W / 2;
-  const py = node.y * (NODE_H + V_GAP);
-
-  return (
-    <React.Fragment>
-      {node.children.map((c) => {
-        const cx = c.x * (NODE_W + H_GAP) + NODE_W / 2;
-        const cy = c.y * (NODE_H + V_GAP);
-        return <line key={`ln-${c.id}`} x1={px} y1={py + NODE_H} x2={cx} y2={cy} stroke={COLORS.border} strokeWidth="1.5" />;
-      })}
-      {node.children.map((c) => <TreeNode key={c.id} node={c} t={t} />)}
-      <g>
-        <rect
-          x={px - NODE_W / 2} y={py} width={NODE_W} height={NODE_H} rx={10}
-          fill={isRoot ? COLORS.info : "#fff"} stroke={isRoot ? "none" : COLORS.border}
-        />
-        <text x={px} y={py + 19} textAnchor="middle" fontSize="12" fontWeight="600" fill={isRoot ? "#F3EFE3" : COLORS.text}>
-          {node.pessoa?.nome || "?"}
-        </text>
-        <text x={px} y={py + 34} textAnchor="middle" fontSize="9.5" fill={isRoot ? COLORS.valores : COLORS.textSoft}>
-          {node.children.length > 0
-            ? t("discipulado.childrenCount", { n: node.children.length })
-            : (isRoot ? t("discipulado.root") : "")}
-        </text>
-      </g>
-    </React.Fragment>
-  );
-}
-
 export default function Discipulado() {
   const { profile } = useAuth();
   const { t } = useLanguage();
@@ -153,7 +180,7 @@ export default function Discipulado() {
         <>
           <Card style={{ padding: 16, overflowX: "auto" }}>
             <svg width={svgWidth} height={svgHeight} style={{ display: "block" }}>
-              {forest.map((root) => <TreeNode key={root.id} node={root} isRoot t={t} />)}
+              {forest.map((root) => <TreeNode key={root.id} node={root} isRoot depth={0} t={t} />)}
             </svg>
           </Card>
           <p style={{ fontSize: "0.78rem", color: COLORS.textSoft, marginTop: 8 }}>{t("discipulado.scrollHint")}</p>
