@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Users, Building2, Shield, CalendarDays, Package,
-  Wallet, FileBarChart, ScrollText, UserCog, KeyRound, LogOut, X
+  Wallet, FileBarChart, ScrollText, UserCog, KeyRound, LogOut, X, Network
 } from "lucide-react";
 import { COLORS, userLabel } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { path: "/departamentos", key: "departments", icon: Building2, roles: ["admin"] },
   { path: "/funcoes", key: "roles", icon: Shield, roles: ["admin"] },
   { path: "/escalas", key: "schedules", icon: CalendarDays, roles: ["admin", "lider", "membro"] },
+  { path: "/discipulado", key: "discipleship", icon: Network, roles: ["admin", "lider"] },
   { path: "/inventario", key: "inventory", icon: Package, roles: ["admin", "lider", "membro"] },
   { path: "/gastos", key: "expenses", icon: Wallet, roles: ["admin", "lider"] },
   { path: "/relatorios", key: "reports", icon: FileBarChart, roles: ["admin", "lider"] },

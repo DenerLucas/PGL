@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { supabase } from "../lib/supabaseClient";
 import {
   departamentosApi, funcoesApi, pessoasApi, escalasApi, inventarioApi, gastosApi, logsApi,
-  musicasApi, escalaEventosApi, escalaEventoMusicasApi, TABLES
+  musicasApi, escalaEventosApi, escalaEventoMusicasApi, discipuladosApi, TABLES
 } from "../lib/api";
 
 const DataContext = createContext(null);
@@ -17,12 +17,13 @@ const apiByTable = {
   musicas: musicasApi,
   escala_eventos: escalaEventosApi,
   escala_evento_musicas: escalaEventoMusicasApi,
+  discipulados: discipuladosApi,
 };
 
 export function DataProvider({ children }) {
   const [state, setState] = useState({
     departamentos: [], funcoes: [], pessoas: [], escalas: [], inventario: [], gastos: [], logs: [],
-    musicas: [], escala_eventos: [], escala_evento_musicas: [],
+    musicas: [], escala_eventos: [], escala_evento_musicas: [], discipulados: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -118,6 +119,7 @@ export function DataProvider({ children }) {
     musicasActions: makeActions("musicas", "uma música"),
     escalaEventosActions: makeActions("escala_eventos", "um culto"),
     escalaEventoMusicasActions: makeActions("escala_evento_musicas", "uma música da escala"),
+    discipuladosActions: makeActions("discipulados", "uma relação de discipulado"),
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

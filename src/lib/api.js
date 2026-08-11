@@ -84,6 +84,7 @@ function makeRawEntityApi(table, orderBy = "created_at", ascending = true) {
 }
 
 export const musicasApi = makeRawEntityApi("musicas", "nome", true);
+export const discipuladosApi = makeRawEntityApi("discipulados", "created_at", true);
 export const escalaEventosApi = {
   ...makeRawEntityApi("escala_eventos", "data", false),
   // Encontra o evento (culto) para esta combinação de departamento/data/período,
@@ -125,5 +126,5 @@ export const logsApi = {
 
 export const TABLES = [
   "departamentos", "funcoes", "pessoas", "escalas", "inventario", "gastos", "logs",
-  "musicas", "escala_eventos", "escala_evento_musicas",
+  "musicas", "escala_eventos", "escala_evento_musicas", "discipulados",
 ];

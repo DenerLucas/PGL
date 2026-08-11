@@ -12,6 +12,7 @@ import Pessoas from "./pages/Pessoas";
 import Departamentos from "./pages/Departamentos";
 import Funcoes from "./pages/Funcoes";
 import Escalas from "./pages/Escalas";
+import Discipulado from "./pages/Discipulado";
 import Inventario from "./pages/Inventario";
 import Gastos from "./pages/Gastos";
 import Relatorios from "./pages/Relatorios";
@@ -123,6 +124,7 @@ function Shell() {
             <Route path="/departamentos" element={<RequireRole roles={["admin"]}><Departamentos /></RequireRole>} />
             <Route path="/funcoes" element={<RequireRole roles={["admin"]}><Funcoes /></RequireRole>} />
             <Route path="/escalas" element={<Escalas />} />
+            <Route path="/discipulado" element={<RequireRole roles={["admin", "lider"]}><Discipulado /></RequireRole>} />
             <Route path="/inventario" element={<Inventario />} />
             <Route path="/gastos" element={<RequireRole roles={["admin", "lider"]}><Gastos /></RequireRole>} />
             <Route path="/relatorios" element={<RequireRole roles={["admin", "lider"]}><Relatorios /></RequireRole>} />
