@@ -3,23 +3,25 @@ import { supabase } from "./supabaseClient";
 // Converte colunas snake_case da base de dados para camelCase usado na UI
 function fromRow(row) {
   if (!row) return row;
-  const { departamento_id, funcao_id, pessoa_id, ...rest } = row;
+  const { departamento_id, funcao_id, pessoa_id, evento_id, ...rest } = row;
   return {
     ...rest,
     ...(departamento_id !== undefined ? { departamentoId: departamento_id } : {}),
     ...(funcao_id !== undefined ? { funcaoId: funcao_id } : {}),
     ...(pessoa_id !== undefined ? { pessoaId: pessoa_id } : {}),
+    ...(evento_id !== undefined ? { eventoId: evento_id } : {}),
   };
 }
 
 // Converte objetos camelCase da UI de volta para snake_case da base de dados
 function toRow(obj) {
-  const { departamentoId, funcaoId, pessoaId, id, created_at, ...rest } = obj;
+  const { departamentoId, funcaoId, pessoaId, eventoId, id, created_at, ...rest } = obj;
   return {
     ...rest,
     ...(departamentoId !== undefined ? { departamento_id: departamentoId } : {}),
     ...(funcaoId !== undefined ? { funcao_id: funcaoId } : {}),
     ...(pessoaId !== undefined ? { pessoa_id: pessoaId } : {}),
+    ...(eventoId !== undefined ? { evento_id: eventoId } : {}),
   };
 }
 
@@ -54,6 +56,61 @@ export const escalasApi = makeEntityApi("escalas");
 export const inventarioApi = makeEntityApi("inventario");
 export const gastosApi = makeEntityApi("gastos");
 
+// Tabelas novas do módulo de repertório/músicas: usam os nomes de coluna
+// tal como estão na base de dados (snake_case) porque só são consumidas
+// dentro do próprio módulo de Escalas — não precisam do mapeamento acima.
+function makeRawEntityApi(table, orderBy = "created_at", ascending = true) {
+  return {
+    async list() {
+      const { data, error } = await supabase.from(table).select("*").order(orderBy, { ascending });
+      if (error) throw error;
+      return data || [];
+    },
+    async create(obj) {
+      const { data, error } = await supabase.from(table).insert(obj).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async update(id, obj) {
+      const { data, error } = await supabase.from(table).update(obj).eq("id", id).select().single();
+      if (error) throw error;
+      return data;
+    },
+    async remove(id) {
+      const { error } = await supabase.from(table).delete().eq("id", id);
+      if (error) throw error;
+    },
+  };
+}
+
+export const musicasApi = makeRawEntityApi("musicas", "nome", true);
+export const escalaEventosApi = {
+  ...makeRawEntityApi("escala_eventos", "data", false),
+  // Encontra o evento (culto) para esta combinação de departamento/data/período,
+  // ou cria um novo se ainda não existir. Usado sempre que se escala a
+  // primeira pessoa para um culto novo.
+  async getOrCreate(departamento_id, data, periodo) {
+    const { data: existing, error: e1 } = await supabase
+      .from("escala_eventos")
+      .select("*")
+      .eq("departamento_id", departamento_id)
+      .eq("data", data)
+      .eq("periodo", periodo)
+      .maybeSingle();
+    if (e1) throw e1;
+    if (existing) return existing;
+
+    const { data: created, error: e2 } = await supabase
+      .from("escala_eventos")
+      .insert({ departamento_id, data, periodo })
+      .select()
+      .single();
+    if (e2) throw e2;
+    return created;
+  },
+};
+export const escalaEventoMusicasApi = makeRawEntityApi("escala_evento_musicas", "ordem", true);
+
 export const logsApi = {
   async list() {
     const { data, error } = await supabase.from("logs").select("*").order("quando", { ascending: false });
@@ -66,4 +123,7 @@ export const logsApi = {
   },
 };
 
-export const TABLES = ["departamentos", "funcoes", "pessoas", "escalas", "inventario", "gastos", "logs"];
+export const TABLES = [
+  "departamentos", "funcoes", "pessoas", "escalas", "inventario", "gastos", "logs",
+  "musicas", "escala_eventos", "escala_evento_musicas",
+];

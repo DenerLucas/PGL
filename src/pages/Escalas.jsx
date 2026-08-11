@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from "react";
-import { CalendarDays, Plus, Check, AlertTriangle, Trash2, Users, Info } from "lucide-react";
+import { CalendarDays, Plus, Check, AlertTriangle, Trash2, Users, Info, Music, ExternalLink, Pencil, ListMusic } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select } from "../components/ui";
 import { COLORS, PERIODOS, fmtDate, weekdayNameFromDateStr, userLabel, dayMonth, initials, avatarTone } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
+import { escalaEventosApi } from "../lib/api";
 
 function hojeStr() {
   return new Date().toISOString().slice(0, 10);
@@ -14,7 +15,7 @@ function groupSessions(escalas) {
   const map = new Map();
   escalas.forEach((e) => {
     const key = `${e.data}|${e.periodo}|${e.departamentoId}`;
-    if (!map.has(key)) map.set(key, { key, data: e.data, periodo: e.periodo, departamentoId: e.departamentoId, itens: [] });
+    if (!map.has(key)) map.set(key, { key, data: e.data, periodo: e.periodo, departamentoId: e.departamentoId, eventoId: e.eventoId, itens: [] });
     map.get(key).itens.push(e);
   });
   return Array.from(map.values());
@@ -126,11 +127,15 @@ function SessionRow({ sessao, dep, onClick, trOption }) {
 export default function Escalas() {
   const { profile } = useAuth();
   const { t, trOption } = useLanguage();
-  const { departamentos, funcoes, pessoas, escalas, escalasActions } = useChurchData();
+  const {
+    departamentos, funcoes, pessoas, escalas, escalasActions,
+    musicas, escala_evento_musicas, musicasActions, escalaEventoMusicasActions,
+  } = useChurchData();
   const [modalOpen, setModalOpen] = useState(false);
   const [diaAberto, setDiaAberto] = useState(null);
   const [sessaoAberta, setSessaoAberta] = useState(null);
   const [mesFiltro, setMesFiltro] = useState("");
+  const [repertorioOpen, setRepertorioOpen] = useState(false);
 
   const isAdmin = profile.papel === "admin";
   const isLider = profile.papel === "lider";
@@ -139,11 +144,20 @@ export default function Escalas() {
   const canManage = isAdmin || isLider;
   const currentUserName = userLabel(profile, departamentos, t);
 
+  // O módulo de repertório de músicas é, por agora, exclusivo do Louvor.
+  const louvorDept = departamentos.find(d => d.nome === "Louvor");
+  const isLouvorLider = isLider && louvorDept && myDeptId === louvorDept.id;
+  const showRepertoire = !!louvorDept && (isAdmin || isLouvorLider);
+
   async function addEscala(escala) {
     const dep = departamentos.find(x => x.id === escala.departamentoId);
     const pessoa = pessoas.find(p => p.id === escala.pessoaId);
+    // Garante que existe um "evento" (culto) para esta data/período/departamento
+    // antes de escalar a pessoa, para que as músicas fiquem ligadas ao culto
+    // e partilhadas por todos os que forem escalados nele.
+    const evento = await escalaEventosApi.getOrCreate(escala.departamentoId, escala.data, escala.periodo);
     await escalasActions.create(
-      escala, currentUserName,
+      { ...escala, eventoId: evento.id }, currentUserName,
       `Escalou "${pessoa?.nome}" para ${dep?.nome} em ${fmtDate(escala.data)} (${escala.periodo}).`
     );
     setModalOpen(false);
@@ -151,6 +165,35 @@ export default function Escalas() {
 
   async function removeEscala(e) {
     await escalasActions.remove(e.id, currentUserName, `Removeu escala de ${fmtDate(e.data)}.`);
+  }
+
+  async function addMusicaAoEvento(eventoId, musicaId, overrides) {
+    const ordemAtual = escala_evento_musicas.filter(m => m.evento_id === eventoId).length + 1;
+    await escalaEventoMusicasActions.create(
+      { evento_id: eventoId, musica_id: musicaId, ordem: ordemAtual, tom: overrides?.tom || null, link_cifra: overrides?.link_cifra || null },
+      currentUserName,
+      "Adicionou uma música à escala."
+    );
+  }
+
+  async function criarMusicaNoRepertorio(dados) {
+    return musicasActions.create(dados, currentUserName, `Adicionou "${dados.nome}" ao repertório de músicas.`);
+  }
+
+  async function removerMusicaDoEvento(item) {
+    await escalaEventoMusicasActions.remove(item.id, currentUserName, "Removeu uma música da escala.");
+  }
+
+  async function salvarMusicaRepertorio(dados, editId) {
+    if (editId) {
+      await musicasActions.update(editId, dados, currentUserName, `Editou a música "${dados.nome}".`);
+    } else {
+      await musicasActions.create(dados, currentUserName, `Adicionou "${dados.nome}" ao repertório de músicas.`);
+    }
+  }
+
+  async function removerMusicaRepertorio(m) {
+    await musicasActions.remove(m.id, currentUserName, `Removeu "${m.nome}" do repertório de músicas.`);
   }
 
   const semPessoaLigada = isMembro && !profile.pessoaId;
@@ -177,7 +220,16 @@ export default function Escalas() {
         icon={CalendarDays}
         title={isMembro ? t("escalas.titleMembro") : t("escalas.title")}
         subtitle={isMembro ? t("escalas.subtitleMembro") : t("escalas.subtitle")}
-        action={canManage && <Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("escalas.newSchedule")}</Button>}
+        action={canManage && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {showRepertoire && (
+              <Button variant="secondary" onClick={() => setRepertorioOpen(true)}>
+                <ListMusic size={16} /> {t("escalas.repertoireButton")}
+              </Button>
+            )}
+            <Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("escalas.newSchedule")}</Button>
+          </div>
+        )}
       />
 
       {semPessoaLigada && (
@@ -234,6 +286,21 @@ export default function Escalas() {
           onClose={() => setSessaoAberta(null)}
           onRemove={removeEscala}
           onAdd={addEscala}
+          musicas={musicas}
+          musicasDoEvento={escala_evento_musicas}
+          onAddMusica={addMusicaAoEvento}
+          onCreateMusica={criarMusicaNoRepertorio}
+          onRemoveMusica={removerMusicaDoEvento}
+        />
+      )}
+
+      {repertorioOpen && louvorDept && (
+        <RepertorioModal
+          departamentoId={louvorDept.id}
+          musicas={musicas.filter(m => m.departamento_id === louvorDept.id)}
+          onClose={() => setRepertorioOpen(false)}
+          onSave={salvarMusicaRepertorio}
+          onRemove={removerMusicaRepertorio}
         />
       )}
     </div>
@@ -272,11 +339,23 @@ function DiaDetalheModal({ dia, departamentos, onClose, onAbrirSessao }) {
   );
 }
 
-function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage, onClose, onRemove, onAdd }) {
+function SessaoDetalheModal({
+  sessao, dep, funcoes, pessoas, escalas, canManage, onClose, onRemove, onAdd,
+  musicas, musicasDoEvento, onAddMusica, onCreateMusica, onRemoveMusica,
+}) {
   const { t, trOption } = useLanguage();
   const [addOpen, setAddOpen] = useState(false);
+  const [addMusicaOpen, setAddMusicaOpen] = useState(false);
   const { day, month, diaSemana } = dayMonth(sessao.data);
   const jaPassou = sessao.data < hojeStr();
+  const isLouvor = dep?.nome === "Louvor";
+
+  const musicasDesteEvento = (musicasDoEvento || [])
+    .filter(m => m.evento_id === sessao.eventoId)
+    .sort((a, b) => a.ordem - b.ordem)
+    .map(m => ({ ...m, _musica: (musicas || []).find(x => x.id === m.musica_id) }));
+
+  const musicasDoRepertorio = (musicas || []).filter(m => m.departamento_id === sessao.departamentoId);
 
   return (
     <Modal title={t("escalas.details")} onClose={onClose} wide>
@@ -293,6 +372,62 @@ function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage,
           <div style={{ fontSize: "0.82rem", color: COLORS.textSoft }}>{diaSemana} · {fmtDate(sessao.data)} <Pill tone="comunidade">{trOption("periodos", sessao.periodo)}</Pill></div>
         </div>
       </div>
+
+      {isLouvor && (
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+            <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+              <Music size={14} /> {t("escalas.songsTitle")}
+            </span>
+            {canManage && (
+              <Button variant="secondary" onClick={() => setAddMusicaOpen(true)} disabled={jaPassou} style={{ padding: "5px 10px", fontSize: "0.78rem" }}>
+                <Plus size={13} /> {t("escalas.addSong")}
+              </Button>
+            )}
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {musicasDesteEvento.map((m, i) => {
+              const nome = m._musica?.nome || "?";
+              const artista = m._musica?.artista;
+              const tom = m.tom || m._musica?.tom_original;
+              const linkCifra = m.link_cifra || m._musica?.link_cifra;
+              const linkVideo = m._musica?.link_video;
+              return (
+                <Card key={m.id} style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
+                  <div style={{
+                    width: 26, height: 26, borderRadius: "50%", background: COLORS.missaoDark, color: COLORS.info,
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: 700, flexShrink: 0
+                  }}>{i + 1}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{nome}</div>
+                    {artista && <div style={{ fontSize: "0.76rem", color: COLORS.textSoft }}>{artista}</div>}
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                      {tom && <Pill tone="valores">{t("escalas.songTone")}: {tom}</Pill>}
+                      {linkCifra && (
+                        <a href={linkCifra} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+                          <Pill tone="comunidade"><ExternalLink size={11} /> {t("escalas.cifraLink")}</Pill>
+                        </a>
+                      )}
+                      {linkVideo && (
+                        <a href={linkVideo} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+                          <Pill tone="info"><ExternalLink size={11} /> {t("escalas.videoLink")}</Pill>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  {canManage && (
+                    <button onClick={() => onRemoveMusica(m)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer", flexShrink: 0 }}>
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </Card>
+              );
+            })}
+            {musicasDesteEvento.length === 0 && <p style={{ color: COLORS.textSoft, fontSize: "0.85rem", margin: 0 }}>{t("escalas.noSongs")}</p>}
+          </div>
+        </div>
+      )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>{t("escalas.participants", { n: sessao.itens.length })}</span>
@@ -339,6 +474,201 @@ function SessaoDetalheModal({ sessao, dep, funcoes, pessoas, escalas, canManage,
           onSave={async (payload) => { await onAdd(payload); setAddOpen(false); }}
         />
       )}
+
+      {addMusicaOpen && (
+        <AdicionarMusicaModal
+          musicasDoRepertorio={musicasDoRepertorio}
+          onClose={() => setAddMusicaOpen(false)}
+          onAddExisting={async (musicaId, overrides) => { await onAddMusica(sessao.eventoId, musicaId, overrides); setAddMusicaOpen(false); }}
+          onCreateAndAdd={async (dadosMusica, overrides) => {
+            const criada = await onCreateMusica({ ...dadosMusica, departamento_id: sessao.departamentoId });
+            await onAddMusica(sessao.eventoId, criada.id, overrides);
+            setAddMusicaOpen(false);
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function AdicionarMusicaModal({ musicasDoRepertorio, onClose, onAddExisting, onCreateAndAdd }) {
+  const { t } = useLanguage();
+  const [modo, setModo] = useState(musicasDoRepertorio.length > 0 ? "existing" : "new");
+  const [musicaId, setMusicaId] = useState("");
+  const [tom, setTom] = useState("");
+  const [linkCifra, setLinkCifra] = useState("");
+
+  const [nome, setNome] = useState("");
+  const [artista, setArtista] = useState("");
+  const [novoLinkCifra, setNovoLinkCifra] = useState("");
+  const [novoLinkVideo, setNovoLinkVideo] = useState("");
+  const [tomOriginal, setTomOriginal] = useState("");
+
+  const musicaSelecionada = musicasDoRepertorio.find(m => m.id === musicaId);
+
+  function selecionarMusica(id) {
+    setMusicaId(id);
+    const m = musicasDoRepertorio.find(x => x.id === id);
+    setTom(m?.tom_original || "");
+    setLinkCifra("");
+  }
+
+  const podeGuardarExistente = modo === "existing" && musicaId;
+  const podeGuardarNova = modo === "new" && nome.trim();
+
+  async function guardar() {
+    if (modo === "existing" && musicaId) {
+      await onAddExisting(musicaId, { tom: tom || null, link_cifra: linkCifra || null });
+    } else if (modo === "new" && nome.trim()) {
+      await onCreateAndAdd(
+        { nome: nome.trim(), artista: artista.trim() || null, link_cifra: novoLinkCifra.trim() || null, link_video: novoLinkVideo.trim() || null, tom_original: tomOriginal.trim() || null },
+        { tom: tomOriginal.trim() || null, link_cifra: null }
+      );
+    }
+  }
+
+  return (
+    <Modal title={t("musicas.addSongTitle")} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {musicasDoRepertorio.length > 0 && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <Button variant={modo === "existing" ? "primary" : "secondary"} onClick={() => setModo("existing")} style={{ flex: 1, justifyContent: "center" }}>
+              {t("musicas.pickExisting")}
+            </Button>
+            <Button variant={modo === "new" ? "primary" : "secondary"} onClick={() => setModo("new")} style={{ flex: 1, justifyContent: "center" }}>
+              {t("musicas.createNew")}
+            </Button>
+          </div>
+        )}
+
+        {modo === "existing" && (
+          <>
+            <Field label={t("musicas.name")}>
+              <Select value={musicaId} onChange={(e) => selecionarMusica(e.target.value)}>
+                <option value="">{t("musicas.selectSong")}</option>
+                {musicasDoRepertorio.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.artista ? ` — ${m.artista}` : ""}</option>)}
+              </Select>
+            </Field>
+            {musicaSelecionada && (
+              <>
+                <Field label={t("musicas.toneForThisService")}>
+                  <TextInput value={tom} onChange={(e) => setTom(e.target.value)} placeholder={musicaSelecionada.tom_original || ""} />
+                </Field>
+                <Field label={t("musicas.cifraForThisService")}>
+                  <TextInput value={linkCifra} onChange={(e) => setLinkCifra(e.target.value)} placeholder={musicaSelecionada.link_cifra || "https://..."} />
+                </Field>
+              </>
+            )}
+          </>
+        )}
+
+        {modo === "new" && (
+          <>
+            <Field label={t("musicas.name")}><TextInput value={nome} onChange={(e) => setNome(e.target.value)} /></Field>
+            <Field label={t("musicas.artist")}><TextInput value={artista} onChange={(e) => setArtista(e.target.value)} /></Field>
+            <div style={{ display: "flex", gap: 10 }}>
+              <Field label={t("musicas.originalTone")}><TextInput value={tomOriginal} onChange={(e) => setTomOriginal(e.target.value)} style={{ maxWidth: 120 }} /></Field>
+            </div>
+            <Field label={t("musicas.cifraLinkField")}><TextInput value={novoLinkCifra} onChange={(e) => setNovoLinkCifra(e.target.value)} placeholder="https://..." /></Field>
+            <Field label={t("musicas.videoLinkField")}><TextInput value={novoLinkVideo} onChange={(e) => setNovoLinkVideo(e.target.value)} placeholder="https://youtube.com/..." /></Field>
+          </>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button disabled={!podeGuardarExistente && !podeGuardarNova} onClick={guardar}>
+            <Check size={16} /> {t("musicas.addToService")}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function RepertorioModal({ departamentoId, musicas, onClose, onSave, onRemove }) {
+  const { t } = useLanguage();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [nome, setNome] = useState("");
+  const [artista, setArtista] = useState("");
+  const [linkCifra, setLinkCifra] = useState("");
+  const [linkVideo, setLinkVideo] = useState("");
+  const [tomOriginal, setTomOriginal] = useState("");
+
+  function abrirNova() {
+    setEditId(null); setNome(""); setArtista(""); setLinkCifra(""); setLinkVideo(""); setTomOriginal("");
+    setFormOpen(true);
+  }
+  function abrirEdicao(m) {
+    setEditId(m.id); setNome(m.nome || ""); setArtista(m.artista || ""); setLinkCifra(m.link_cifra || ""); setLinkVideo(m.link_video || ""); setTomOriginal(m.tom_original || "");
+    setFormOpen(true);
+  }
+  async function guardar() {
+    if (!nome.trim()) return;
+    await onSave(
+      { departamento_id: departamentoId, nome: nome.trim(), artista: artista.trim() || null, link_cifra: linkCifra.trim() || null, link_video: linkVideo.trim() || null, tom_original: tomOriginal.trim() || null },
+      editId
+    );
+    setFormOpen(false);
+  }
+  async function remover(m) {
+    if (window.confirm(t("musicas.deleteConfirm"))) await onRemove(m);
+  }
+
+  return (
+    <Modal title={t("musicas.repertoireTitle")} onClose={onClose} wide>
+      <p style={{ marginTop: -8, marginBottom: 16, fontSize: "0.84rem", color: COLORS.textSoft }}>{t("musicas.repertoireSubtitle")}</p>
+
+      {!formOpen && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 14 }}>
+          <Button onClick={abrirNova}><Plus size={16} /> {t("musicas.newSong")}</Button>
+        </div>
+      )}
+
+      {formOpen && (
+        <Card style={{ marginBottom: 16, background: "#FBF9F2" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <Field label={t("musicas.name")}><TextInput value={nome} onChange={(e) => setNome(e.target.value)} /></Field>
+            <div style={{ display: "flex", gap: 10 }}>
+              <div style={{ flex: 1 }}><Field label={t("musicas.artist")}><TextInput value={artista} onChange={(e) => setArtista(e.target.value)} /></Field></div>
+              <Field label={t("musicas.originalTone")}><TextInput value={tomOriginal} onChange={(e) => setTomOriginal(e.target.value)} style={{ maxWidth: 120 }} /></Field>
+            </div>
+            <Field label={t("musicas.cifraLinkField")}><TextInput value={linkCifra} onChange={(e) => setLinkCifra(e.target.value)} placeholder="https://..." /></Field>
+            <Field label={t("musicas.videoLinkField")}><TextInput value={linkVideo} onChange={(e) => setLinkVideo(e.target.value)} placeholder="https://youtube.com/..." /></Field>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <Button variant="ghost" onClick={() => setFormOpen(false)}>{t("common.cancel")}</Button>
+              <Button disabled={!nome.trim()} onClick={guardar}><Check size={16} /> {t("common.save")}</Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {musicas.map((m) => (
+          <Card key={m.id} style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{m.nome}</div>
+              <div style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>{m.artista}</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                {m.tom_original && <Pill tone="valores">{t("escalas.songTone")}: {m.tom_original}</Pill>}
+                {m.link_cifra && <a href={m.link_cifra} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}><Pill tone="comunidade"><ExternalLink size={11} /> {t("escalas.cifraLink")}</Pill></a>}
+                {m.link_video && <a href={m.link_video} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}><Pill tone="info"><ExternalLink size={11} /> {t("escalas.videoLink")}</Pill></a>}
+              </div>
+            </div>
+            <button onClick={() => abrirEdicao(m)} style={{ background: "none", border: "none", color: COLORS.info, cursor: "pointer", flexShrink: 0 }}>
+              <Pencil size={15} />
+            </button>
+            <button onClick={() => remover(m)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer", flexShrink: 0 }}>
+              <Trash2 size={15} />
+            </button>
+          </Card>
+        ))}
+        {musicas.length === 0 && !formOpen && <p style={{ color: COLORS.textSoft, fontSize: "0.85rem" }}>{t("musicas.noSongsYet")}</p>}
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
+        <Button variant="ghost" onClick={onClose}>{t("common.close")}</Button>
+      </div>
     </Modal>
   );
 }

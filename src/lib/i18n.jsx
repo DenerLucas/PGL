@@ -83,6 +83,7 @@ const dict = {
       conflictGeneric: "Esta pessoa já está escalada noutro departamento nesta mesma data/período.", conflictNamed: "Esta pessoa já está escalada em \"{dept}\" nesta mesma data/período.",
       unavailable: "Esta pessoa indicou não ter disponibilidade aos {day}s.", overload: "Esta pessoa ficaria escalada em {count} departamentos diferentes neste mesmo dia — confirma que não está sobrecarregada.",
       pastDateError: "Não é possível marcar uma escala para um dia que já passou.", saveSchedule: "Guardar escala",
+      songsTitle: "Músicas do culto", addSong: "Adicionar música", noSongs: "Sem músicas adicionadas ainda.", songTone: "Tom", cifraLink: "Cifra", videoLink: "Vídeo", repertoireButton: "Repertório de músicas", openCifra: "Abrir cifra", openVideo: "Abrir vídeo",
     },
     en: {
       title: "Schedules", subtitle: "Monthly scheduling per department", titleMembro: "My schedule", subtitleMembro: "The days you're scheduled", newSchedule: "New schedule", filterMonth: "Filter by month", noneFound: "No schedules found.",
@@ -92,6 +93,7 @@ const dict = {
       conflictGeneric: "This person is already scheduled in another department for this same date/period.", conflictNamed: "This person is already scheduled in \"{dept}\" for this same date/period.",
       unavailable: "This person indicated they're not available on {day}s.", overload: "This person would be scheduled in {count} different departments on this same day — please confirm they're not overloaded.",
       pastDateError: "You can't schedule something for a day that has already passed.", saveSchedule: "Save schedule",
+      songsTitle: "Songs for this service", addSong: "Add song", noSongs: "No songs added yet.", songTone: "Key", cifraLink: "Chord chart", videoLink: "Video", repertoireButton: "Song repertoire", openCifra: "Open chord chart", openVideo: "Open video",
     },
     fr: {
       title: "Plannings", subtitle: "Planification mensuelle par département", titleMembro: "Mon planning", subtitleMembro: "Les jours où tu es planifié(e)", newSchedule: "Nouveau planning", filterMonth: "Filtrer par mois", noneFound: "Aucun planning trouvé.",
@@ -101,6 +103,7 @@ const dict = {
       conflictGeneric: "Cette personne est déjà planifiée dans un autre département à cette même date/période.", conflictNamed: "Cette personne est déjà planifiée dans \"{dept}\" à cette même date/période.",
       unavailable: "Cette personne a indiqué ne pas être disponible le {day}.", overload: "Cette personne serait planifiée dans {count} départements différents ce même jour — vérifie qu'elle n'est pas surchargée.",
       pastDateError: "Impossible de planifier un jour déjà passé.", saveSchedule: "Enregistrer le planning",
+      songsTitle: "Chants du culte", addSong: "Ajouter un chant", noSongs: "Aucun chant ajouté pour le moment.", songTone: "Tonalité", cifraLink: "Grille d'accords", videoLink: "Vidéo", repertoireButton: "Répertoire de chants", openCifra: "Ouvrir la grille", openVideo: "Ouvrir la vidéo",
     },
     es: {
       title: "Horarios", subtitle: "Programación mensual por departamento", titleMembro: "Mi horario", subtitleMembro: "Los días en que estás programado", newSchedule: "Nuevo horario", filterMonth: "Filtrar por mes", noneFound: "No se encontraron horarios.",
@@ -110,6 +113,7 @@ const dict = {
       conflictGeneric: "Esta persona ya está programada en otro departamento en esta misma fecha/período.", conflictNamed: "Esta persona ya está programada en \"{dept}\" en esta misma fecha/período.",
       unavailable: "Esta persona indicó no tener disponibilidad los {day}.", overload: "Esta persona quedaría programada en {count} departamentos diferentes este mismo día — confirma que no está sobrecargada.",
       pastDateError: "No es posible programar un día que ya pasó.", saveSchedule: "Guardar horario",
+      songsTitle: "Canciones del culto", addSong: "Añadir canción", noSongs: "Aún no hay canciones añadidas.", songTone: "Tono", cifraLink: "Cifra", videoLink: "Vídeo", repertoireButton: "Repertorio de canciones", openCifra: "Abrir cifra", openVideo: "Abrir vídeo",
     },
     cv: {
       title: "Skala", subtitle: "Monta skala pa mes pa dipartamentu", titleMembro: "Nha skala", subtitleMembro: "Dia ki bu ta skaladu", newSchedule: "Skala nobu", filterMonth: "Filtra pa mes", noneFound: "Nenhun skala atxadu.",
@@ -119,6 +123,49 @@ const dict = {
       conflictGeneric: "Es pesoa dja sta skaladu na otu dipartamentu na mesmu data/períodu.", conflictNamed: "Es pesoa dja sta skaladu na \"{dept}\" na mesmu data/períodu.",
       unavailable: "Es pesoa flâ ma e ka ten disponibilidadi na {day}.", overload: "Es pesoa fika skaladu na {count} dipartamentu diferenti na mesmu dia — konfirma ma e ka sta sobrekargadu.",
       pastDateError: "Ka ta pode marka skala pa un dia ki dja pasa.", saveSchedule: "Guarda skala",
+      songsTitle: "Muzika di kultu", addSong: "Adisiona muzika", noSongs: "Inda ka tem muzika adisionadu.", songTone: "Tom", cifraLink: "Cifra", videoLink: "Vídiu", repertoireButton: "Repertóriu di muzika", openCifra: "Abri cifra", openVideo: "Abri vídiu",
+    },
+  },
+  musicas: {
+    pt: {
+      repertoireTitle: "Repertório de músicas", repertoireSubtitle: "Biblioteca de músicas do Louvor — nome, cifra, vídeo e tom original",
+      newSong: "Nova música", editSong: "Editar música", noSongsYet: "Nenhuma música no repertório ainda.",
+      name: "Nome da música", artist: "Artista/autor", originalTone: "Tom original", cifraLinkField: "Link da cifra", videoLinkField: "Link do vídeo (YouTube)",
+      addSongTitle: "Adicionar música ao culto", pickExisting: "Escolher do repertório", createNew: "Criar nova música", selectSong: "Selecionar música...",
+      toneForThisService: "Tom nesta apresentação", cifraForThisService: "Link da cifra nesta apresentação (opcional, substitui o do repertório)",
+      addToService: "Adicionar ao culto", deleteConfirm: "Remover esta música do repertório?",
+    },
+    en: {
+      repertoireTitle: "Song repertoire", repertoireSubtitle: "Worship team's song library — name, chord chart, video and original key",
+      newSong: "New song", editSong: "Edit song", noSongsYet: "No songs in the repertoire yet.",
+      name: "Song name", artist: "Artist/author", originalTone: "Original key", cifraLinkField: "Chord chart link", videoLinkField: "Video link (YouTube)",
+      addSongTitle: "Add song to this service", pickExisting: "Pick from repertoire", createNew: "Create new song", selectSong: "Select song...",
+      toneForThisService: "Key for this service", cifraForThisService: "Chord chart link for this service (optional, overrides the repertoire one)",
+      addToService: "Add to service", deleteConfirm: "Remove this song from the repertoire?",
+    },
+    fr: {
+      repertoireTitle: "Répertoire de chants", repertoireSubtitle: "Bibliothèque de chants de la louange — nom, grille d'accords, vidéo et tonalité d'origine",
+      newSong: "Nouveau chant", editSong: "Modifier le chant", noSongsYet: "Aucun chant dans le répertoire pour le moment.",
+      name: "Nom du chant", artist: "Artiste/auteur", originalTone: "Tonalité d'origine", cifraLinkField: "Lien de la grille d'accords", videoLinkField: "Lien vidéo (YouTube)",
+      addSongTitle: "Ajouter un chant à ce culte", pickExisting: "Choisir dans le répertoire", createNew: "Créer un nouveau chant", selectSong: "Sélectionner un chant...",
+      toneForThisService: "Tonalité pour ce culte", cifraForThisService: "Lien de la grille pour ce culte (optionnel, remplace celui du répertoire)",
+      addToService: "Ajouter au culte", deleteConfirm: "Retirer ce chant du répertoire ?",
+    },
+    es: {
+      repertoireTitle: "Repertorio de canciones", repertoireSubtitle: "Biblioteca de canciones de Alabanza — nombre, cifra, vídeo y tono original",
+      newSong: "Nueva canción", editSong: "Editar canción", noSongsYet: "Aún no hay canciones en el repertorio.",
+      name: "Nombre de la canción", artist: "Artista/autor", originalTone: "Tono original", cifraLinkField: "Enlace de la cifra", videoLinkField: "Enlace del vídeo (YouTube)",
+      addSongTitle: "Añadir canción a este culto", pickExisting: "Elegir del repertorio", createNew: "Crear nueva canción", selectSong: "Seleccionar canción...",
+      toneForThisService: "Tono para este culto", cifraForThisService: "Enlace de la cifra para este culto (opcional, sustituye al del repertorio)",
+      addToService: "Añadir al culto", deleteConfirm: "¿Quitar esta canción del repertorio?",
+    },
+    cv: {
+      repertoireTitle: "Repertóriu di muzika", repertoireSubtitle: "Biblioteka di muzika di Louvor — nomi, cifra, vídiu y tom orijinal",
+      newSong: "Muzika nobu", editSong: "Edita muzika", noSongsYet: "Inda ka tem muzika na repertóriu.",
+      name: "Nomi di muzika", artist: "Artista/autor", originalTone: "Tom orijinal", cifraLinkField: "Link di cifra", videoLinkField: "Link di vídiu (YouTube)",
+      addSongTitle: "Adisiona muzika na kultu", pickExisting: "Skolhe di repertóriu", createNew: "Kria muzika nobu", selectSong: "Skolhe muzika...",
+      toneForThisService: "Tom des apresentason", cifraForThisService: "Link di cifra des apresentason (opsional, ta substituí kel di repertóriu)",
+      addToService: "Adisiona na kultu", deleteConfirm: "Tira es muzika di repertóriu?",
     },
   },
   inventario: {
