@@ -200,7 +200,7 @@ export default function Escalas() {
 
   let visiveis;
   if (isAdmin) visiveis = escalas;
-  else if (isLider) visiveis = escalas.filter(e => e.departamentoId === myDeptId);
+  else if (isLider) visiveis = escalas.filter(e => e.departamentoId === myDeptId || (profile.pessoaId && e.pessoaId === profile.pessoaId));
   else if (isMembro && profile.pessoaId) visiveis = escalas.filter(e => e.pessoaId === profile.pessoaId);
   else visiveis = escalas.filter(e => e.departamentoId === myDeptId); // fallback: membro sem pessoa ligada
 
@@ -752,6 +752,12 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
 
   const funcoesDoDept = funcoes.filter(f => f.departamentoId === depId);
   const pessoasDoDept = pessoas.filter(p => p.atribuicoes.some(a => a.departamentoId === depId));
+  const jaEscalados = useMemo(() => {
+    if (!depId || !dataEsc || !periodo) return new Set();
+    return new Set(
+      escalas.filter(e => e.departamentoId === depId && e.data === dataEsc && e.periodo === periodo).map(e => e.pessoaId)
+    );
+  }, [escalas, depId, dataEsc, periodo]);
 
   const dataNoPassado = dataEsc && dataEsc < hoje;
 
@@ -773,7 +779,7 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
     return avisos;
   }, [pessoaId, dataEsc, periodo, depId, escalas, departamentos, pessoas, t]);
 
-  const podeGuardar = depId && funcaoId && pessoaId && dataEsc && periodo && !dataNoPassado;
+  const podeGuardar = depId && funcaoId && pessoaId && dataEsc && periodo && !dataNoPassado && !jaEscalados.has(pessoaId);
 
   return (
     <Modal title={t("escalas.newSchedule")} onClose={onClose}>
@@ -792,7 +798,11 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
         <Field label={t("fields.person")}>
           <Select value={pessoaId} onChange={(e) => setPessoaId(e.target.value)}>
             <option value="">{t("common.select")}</option>
-            {pessoasDoDept.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {pessoasDoDept.map((p) => (
+              <option key={p.id} value={p.id} disabled={jaEscalados.has(p.id)}>
+                {p.nome}{jaEscalados.has(p.id) ? ` ${t("escalas.alreadyScheduled")}` : ""}
+              </option>
+            ))}
           </Select>
         </Field>
         <div style={{ display: "flex", gap: 10 }}>
