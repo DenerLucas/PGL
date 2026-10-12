@@ -16,7 +16,10 @@ function groupSessions(escalas) {
   escalas.forEach((e) => {
     const key = `${e.data}|${e.periodo}|${e.departamentoId}`;
     if (!map.has(key)) map.set(key, { key, data: e.data, periodo: e.periodo, departamentoId: e.departamentoId, eventoId: e.eventoId, itens: [] });
-    map.get(key).itens.push(e);
+    const sessao = map.get(key);
+    // Se a primeira linha for antiga (sem evento), usa o evento de outra linha da mesma sessão
+    if (!sessao.eventoId && e.eventoId) sessao.eventoId = e.eventoId;
+    sessao.itens.push(e);
   });
   return Array.from(map.values());
 }
@@ -198,10 +201,19 @@ export default function Escalas() {
 
   const semPessoaLigada = isMembro && !profile.pessoaId;
 
+  // Sessões (data + período + departamento) em que a pessoa deste utilizador está escalada.
+  // Quem está escalado numa sessão vê a sessão inteira, ou seja, todos os colegas escalados com ela.
+  const minhasSessoes = new Set(
+    profile.pessoaId
+      ? escalas.filter(e => e.pessoaId === profile.pessoaId).map(e => `${e.data}|${e.periodo}|${e.departamentoId}`)
+      : []
+  );
+  const naMinhaSessao = (e) => minhasSessoes.has(`${e.data}|${e.periodo}|${e.departamentoId}`);
+
   let visiveis;
   if (isAdmin) visiveis = escalas;
-  else if (isLider) visiveis = escalas.filter(e => e.departamentoId === myDeptId || (profile.pessoaId && e.pessoaId === profile.pessoaId));
-  else if (isMembro && profile.pessoaId) visiveis = escalas.filter(e => e.pessoaId === profile.pessoaId);
+  else if (isLider) visiveis = escalas.filter(e => e.departamentoId === myDeptId || naMinhaSessao(e));
+  else if (isMembro && profile.pessoaId) visiveis = escalas.filter(naMinhaSessao);
   else visiveis = escalas.filter(e => e.departamentoId === myDeptId); // fallback: membro sem pessoa ligada
 
   if (mesFiltro) visiveis = visiveis.filter(e => e.data.startsWith(mesFiltro));
