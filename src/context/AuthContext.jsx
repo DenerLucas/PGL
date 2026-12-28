@@ -71,7 +71,8 @@ export function AuthProvider({ children }) {
   }
 
   async function signOut() {
-    await supabase.auth.signOut();
+    // "local": sair no telemóvel não pode terminar a sessão aberta no computador.
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   async function changePassword(novaPassword) {

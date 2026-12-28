@@ -16,6 +16,7 @@ export async function criarUtilizador({ email, password, nome, papel, departamen
   });
 
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error("A tua sessão terminou. Carrega em Sair, volta a entrar e tenta de novo.");
   if (!res.ok) {
     throw new Error(body.error || "Erro ao criar utilizador.");
   }
@@ -45,6 +46,7 @@ export async function removerUtilizador(uid) {
   });
 
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error("A tua sessão terminou. Carrega em Sair, volta a entrar e tenta de novo.");
   if (!res.ok) throw new Error(body.error || "Erro ao remover utilizador.");
   return body;
 }
