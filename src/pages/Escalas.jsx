@@ -294,7 +294,7 @@ export default function Escalas() {
           funcoes={funcoes}
           pessoas={pessoas}
           escalas={escalas}
-          canManage={canManage}
+          canManage={isAdmin || (isLider && sessaoSelecionada.departamentoId === myDeptId)}
           onClose={() => setSessaoAberta(null)}
           onRemove={removeEscala}
           onAdd={addEscala}

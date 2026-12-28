@@ -19,6 +19,7 @@ Projeto Vite + React ligado ao Supabase. Este README traz o passo a passo comple
 5. Corre também o ficheiro `supabase/auth-migration.sql` (**New query** outra vez, cola o conteúdo, **Run**).
    - Isto cria a tabela `perfis` (liga cada conta de login a um papel e departamento) e substitui o acesso aberto por regras que exigem sessão iniciada.
 6. Corre também `supabase/link-perfis-pessoas.sql` — liga cada conta de login a uma "pessoa" da escala, para cada membro poder ver só a própria escala (e não a do departamento inteiro).
+   - Corre a seguir `supabase/escalas-lider-departamento.sql` — cada líder passa a poder escrever só nas escalas do seu departamento.
 6. Vai a **Project Settings** (ícone de engrenagem) → **API Keys**.
    - Copia o **Project URL** → vai para `VITE_SUPABASE_URL` (sem `/rest/v1/` no final)
    - Copia a **Publishable key** (`sb_publishable_...`) → vai para `VITE_SUPABASE_ANON_KEY`
@@ -188,4 +189,4 @@ supabase/
 - **Administrador**: acesso total, incluindo aprovar/rejeitar gastos e atribuir acessos a outras pessoas.
 - **Líder**: pode gerir pessoas, escalas e inventário; pode registar gastos (ficam pendentes).
 - **Membro**: só pode ler dados (a app já filtra para mostrar apenas o que é do seu departamento).
-- As regras "líder só mexe no seu departamento" e "membro só vê o seu departamento" são aplicadas na interface. A camada de segurança da base de dados (RLS) garante que só quem tem sessão iniciada como admin ou líder consegue escrever, e só o admin consegue aprovar gastos — mas não impede um líder de editar dados de outro departamento diretamente na base de dados. Se mais tarde quiseres essa restrição também ao nível da base de dados, é um próximo passo que posso preparar.
+- As regras "líder só mexe no seu departamento" e "membro só vê o seu departamento" são aplicadas na interface. A camada de segurança da base de dados (RLS) garante que só quem tem sessão iniciada como admin ou líder consegue escrever, e só o admin consegue aprovar gastos — e, nas **escalas**, cada líder só escreve no seu departamento (`supabase/escalas-lider-departamento.sql`). Em pessoas, inventário e gastos, a base de dados ainda não impede um líder de escrever noutro departamento. Se mais tarde quiseres essa restrição também ao nível da base de dados, é um próximo passo que posso preparar.
