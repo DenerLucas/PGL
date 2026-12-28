@@ -76,7 +76,7 @@ const dict = {
   },
   escalas: {
     pt: {
-      title: "Escalas", subtitle: "Montagem mensal de escalas por departamento", titleMembro: "A minha escala", subtitleMembro: "Os dias em que estás escalado", newSchedule: "Nova escala", filterMonth: "Filtrar por mês", noneFound: "Nenhuma escala encontrada.",
+      title: "Escalas", subtitle: "Montagem mensal de escalas por departamento", titleMembro: "A minha escala", subtitleMembro: "Os dias em que estás escalado", newSchedule: "Nova escala", filterMonth: "Filtrar por mês", tabUpcoming: "Próximas", tabPast: "Passadas", noneUpcoming: "Não há próximas escalas.", nonePast: "Não há escalas passadas.",
       notLinked1: "A tua conta ainda não está ligada a uma pessoa da escala, por isso estás a ver a escala de todo o departamento.", notLinked2: "Pede ao Administrador para te ligar na página \"Utilizadores\".",
       sessionsCount: "{n} sessão(ões)", daySessions: "Sessões do dia", details: "Detalhes da escala", participants: "Participantes ({n})", addPerson: "Adicionar pessoa", pastDayNote: "Este dia já passou — não é possível adicionar novos participantes.", noParticipants: "Sem participantes.",
       addPersonTitle: "Adicionar pessoa a esta escala", alreadyScheduled: "(já escalado nesta sessão)", canProceed: "Pode continuar — a decisão final é do líder.",
@@ -86,7 +86,7 @@ const dict = {
       songsTitle: "Músicas do culto", addSong: "Adicionar música", noSongs: "Sem músicas adicionadas ainda.", songTone: "Tom", cifraLink: "Cifra", videoLink: "Vídeo", repertoireButton: "Repertório de músicas", openCifra: "Abrir cifra", openVideo: "Abrir vídeo",
     },
     en: {
-      title: "Schedules", subtitle: "Monthly scheduling per department", titleMembro: "My schedule", subtitleMembro: "The days you're scheduled", newSchedule: "New schedule", filterMonth: "Filter by month", noneFound: "No schedules found.",
+      title: "Schedules", subtitle: "Monthly scheduling per department", titleMembro: "My schedule", subtitleMembro: "The days you're scheduled", newSchedule: "New schedule", filterMonth: "Filter by month", tabUpcoming: "Upcoming", tabPast: "Past", noneUpcoming: "No upcoming schedules.", nonePast: "No past schedules.",
       notLinked1: "Your account isn't linked to a schedule person yet, so you're seeing the whole department's schedule.", notLinked2: "Ask the Administrator to link you on the \"Users\" page.",
       sessionsCount: "{n} session(s)", daySessions: "Sessions of the day", details: "Schedule details", participants: "Participants ({n})", addPerson: "Add person", pastDayNote: "This day has already passed — new participants can't be added.", noParticipants: "No participants.",
       addPersonTitle: "Add person to this schedule", alreadyScheduled: "(already scheduled in this session)", canProceed: "You can proceed — the final call is the leader's.",
@@ -96,7 +96,7 @@ const dict = {
       songsTitle: "Songs for this service", addSong: "Add song", noSongs: "No songs added yet.", songTone: "Key", cifraLink: "Chord chart", videoLink: "Video", repertoireButton: "Song repertoire", openCifra: "Open chord chart", openVideo: "Open video",
     },
     fr: {
-      title: "Plannings", subtitle: "Planification mensuelle par département", titleMembro: "Mon planning", subtitleMembro: "Les jours où tu es planifié(e)", newSchedule: "Nouveau planning", filterMonth: "Filtrer par mois", noneFound: "Aucun planning trouvé.",
+      title: "Plannings", subtitle: "Planification mensuelle par département", titleMembro: "Mon planning", subtitleMembro: "Les jours où tu es planifié(e)", newSchedule: "Nouveau planning", filterMonth: "Filtrer par mois", tabUpcoming: "À venir", tabPast: "Passés", noneUpcoming: "Aucun planning à venir.", nonePast: "Aucun planning passé.",
       notLinked1: "Ton compte n'est pas encore lié à une personne du planning, tu vois donc le planning de tout le département.", notLinked2: "Demande à l'Administrateur de te lier dans la page \"Utilisateurs\".",
       sessionsCount: "{n} session(s)", daySessions: "Sessions du jour", details: "Détails du planning", participants: "Participants ({n})", addPerson: "Ajouter une personne", pastDayNote: "Ce jour est déjà passé — impossible d'ajouter de nouveaux participants.", noParticipants: "Aucun participant.",
       addPersonTitle: "Ajouter une personne à ce planning", alreadyScheduled: "(déjà planifié dans cette session)", canProceed: "Tu peux continuer — la décision finale revient au responsable.",
@@ -106,7 +106,7 @@ const dict = {
       songsTitle: "Chants du culte", addSong: "Ajouter un chant", noSongs: "Aucun chant ajouté pour le moment.", songTone: "Tonalité", cifraLink: "Grille d'accords", videoLink: "Vidéo", repertoireButton: "Répertoire de chants", openCifra: "Ouvrir la grille", openVideo: "Ouvrir la vidéo",
     },
     es: {
-      title: "Horarios", subtitle: "Programación mensual por departamento", titleMembro: "Mi horario", subtitleMembro: "Los días en que estás programado", newSchedule: "Nuevo horario", filterMonth: "Filtrar por mes", noneFound: "No se encontraron horarios.",
+      title: "Horarios", subtitle: "Programación mensual por departamento", titleMembro: "Mi horario", subtitleMembro: "Los días en que estás programado", newSchedule: "Nuevo horario", filterMonth: "Filtrar por mes", tabUpcoming: "Próximos", tabPast: "Pasados", noneUpcoming: "No hay horarios próximos.", nonePast: "No hay horarios pasados.",
       notLinked1: "Tu cuenta aún no está vinculada a una persona del horario, por eso ves el horario de todo el departamento.", notLinked2: "Pide al Administrador que te vincule en la página \"Usuarios\".",
       sessionsCount: "{n} sesión(es)", daySessions: "Sesiones del día", details: "Detalles del horario", participants: "Participantes ({n})", addPerson: "Añadir persona", pastDayNote: "Este día ya pasó — no se pueden añadir nuevos participantes.", noParticipants: "Sin participantes.",
       addPersonTitle: "Añadir persona a este horario", alreadyScheduled: "(ya programado en esta sesión)", canProceed: "Puedes continuar — la decisión final es del líder.",
@@ -116,7 +116,7 @@ const dict = {
       songsTitle: "Canciones del culto", addSong: "Añadir canción", noSongs: "Aún no hay canciones añadidas.", songTone: "Tono", cifraLink: "Cifra", videoLink: "Vídeo", repertoireButton: "Repertorio de canciones", openCifra: "Abrir cifra", openVideo: "Abrir vídeo",
     },
     cv: {
-      title: "Skala", subtitle: "Monta skala pa mes pa dipartamentu", titleMembro: "Nha skala", subtitleMembro: "Dia ki bu ta skaladu", newSchedule: "Skala nobu", filterMonth: "Filtra pa mes", noneFound: "Nenhun skala atxadu.",
+      title: "Skala", subtitle: "Monta skala pa mes pa dipartamentu", titleMembro: "Nha skala", subtitleMembro: "Dia ki bu ta skaladu", newSchedule: "Skala nobu", filterMonth: "Filtra pa mes", tabUpcoming: "Prósimu", tabPast: "Pasadu", noneUpcoming: "Ka ten prósimu skala.", nonePast: "Ka ten skala pasadu.",
       notLinked1: "Bu konta inda ka sta ligadu ku un pesoa di skala, pur isu bu sta odja skala di tudu dipartamentu.", notLinked2: "Pidi Administradô liga-u na página \"Utilizadô\".",
       sessionsCount: "{n} sesón", daySessions: "Sesón di dia", details: "Detalhi di skala", participants: "Partisipanti ({n})", addPerson: "Adisiona pesoa", pastDayNote: "Es dia dja pasa — ka ta pode adisiona más partisipanti.", noParticipants: "Sen partisipanti.",
       addPersonTitle: "Adisiona pesoa na es skala", alreadyScheduled: "(dja skaladu na es sesón)", canProceed: "Bu pode kontinua — disison final é di líder.",

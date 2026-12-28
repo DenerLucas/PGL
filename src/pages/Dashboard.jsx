@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { LayoutDashboard } from "lucide-react";
 import { Card, SectionTitle, StatCard, Pill, Button, TableScroll } from "../components/ui";
-import { COLORS, fmtDate, fmtMoney } from "../lib/constants";
+import { COLORS, fmtDate, fmtMoney, hojeLisboa } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -12,7 +12,7 @@ export default function Dashboard() {
   const { departamentos, pessoas, escalas, funcoes, gastos } = useChurchData();
   const { t, trOption } = useLanguage();
   const navigate = useNavigate();
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLisboa();
 
   const proximasEscalas = escalas
     .filter((e) => e.data >= hoje)

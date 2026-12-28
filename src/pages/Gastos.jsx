@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Wallet, Plus, Check, X } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select, TextArea, TableScroll } from "../components/ui";
-import { COLORS, CATEGORIAS_GASTO, fmtDate, fmtMoney, userLabel } from "../lib/constants";
+import { COLORS, CATEGORIAS_GASTO, fmtDate, fmtMoney, userLabel, hojeLisboa } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -105,7 +105,7 @@ export default function Gastos() {
 function GastoModal({ departamentos, onClose, onSave }) {
   const { t, trOption } = useLanguage();
   const [valor, setValor] = useState("");
-  const [dataG, setDataG] = useState(new Date().toISOString().slice(0, 10));
+  const [dataG, setDataG] = useState(() => hojeLisboa());
   const [descricao, setDescricao] = useState("");
   const [categoria, setCategoria] = useState(CATEGORIAS_GASTO[0]);
   const [departamentoId, setDepartamentoId] = useState(departamentos[0]?.id || "");

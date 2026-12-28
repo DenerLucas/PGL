@@ -1,15 +1,11 @@
 import React, { useState, useMemo } from "react";
 import { CalendarDays, Plus, Check, AlertTriangle, Trash2, Users, Info, Music, ExternalLink, Pencil, ListMusic } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select } from "../components/ui";
-import { COLORS, PERIODOS, fmtDate, weekdayNameFromDateStr, userLabel, dayMonth, initials, avatarTone } from "../lib/constants";
+import { COLORS, PERIODOS, fmtDate, weekdayNameFromDateStr, userLabel, dayMonth, initials, avatarTone, hojeLisboa } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
 import { escalaEventosApi } from "../lib/api";
-
-function hojeStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function groupSessions(escalas) {
   const map = new Map();
@@ -138,6 +134,7 @@ export default function Escalas() {
   const [diaAberto, setDiaAberto] = useState(null);
   const [sessaoAberta, setSessaoAberta] = useState(null);
   const [mesFiltro, setMesFiltro] = useState("");
+  const [aba, setAba] = useState("proximas"); // "proximas" | "passadas"
   const [repertorioOpen, setRepertorioOpen] = useState(false);
 
   const isAdmin = profile.papel === "admin";
@@ -223,6 +220,14 @@ export default function Escalas() {
     return groupByDay(enriched).sort((a, b) => a.data.localeCompare(b.data));
   }, [visiveis, pessoas]);
 
+  // Uma escala de hoje ainda conta como próxima.
+  const hoje = hojeLisboa();
+  const diasPorAba = {
+    proximas: dias.filter(d => d.data >= hoje),
+    passadas: dias.filter(d => d.data < hoje).reverse(), // da mais recente para a mais antiga
+  };
+  const diasDaAba = diasPorAba[aba];
+
   const diaSelecionado = dias.find(d => d.data === diaAberto) || null;
   const sessaoSelecionada = diaSelecionado?.sessoes.find(s => s.key === sessaoAberta) || null;
 
@@ -259,12 +264,23 @@ export default function Escalas() {
         </Field>
       </Card>
 
-      {dias.length === 0 && (
-        <Card><p style={{ textAlign: "center", color: COLORS.textSoft, margin: 0, padding: 12 }}>{t("escalas.noneFound")}</p></Card>
+      <div role="group" aria-label={t("escalas.title")} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+        {[["proximas", t("escalas.tabUpcoming")], ["passadas", t("escalas.tabPast")]].map(([key, label]) => (
+          <Button
+            key={key} variant={aba === key ? "primary" : "secondary"} aria-pressed={aba === key}
+            onClick={() => setAba(key)} style={{ flex: "1 1 0", maxWidth: 200, minHeight: 44, justifyContent: "center" }}
+          >
+            {label} ({diasPorAba[key].length})
+          </Button>
+        ))}
+      </div>
+
+      {diasDaAba.length === 0 && (
+        <Card><p style={{ textAlign: "center", color: COLORS.textSoft, margin: 0, padding: 12 }}>{t(aba === "proximas" ? "escalas.noneUpcoming" : "escalas.nonePast")}</p></Card>
       )}
 
       <div className="card-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
-        {dias.map((d) => (
+        {diasDaAba.map((d) => (
           <DayCard key={d.data} dia={d} departamentos={departamentos} onClick={() => setDiaAberto(d.data)} t={t} />
         ))}
       </div>
@@ -274,7 +290,7 @@ export default function Escalas() {
           departamentos={departamentos} funcoes={funcoes} pessoas={pessoas} escalas={escalas}
           isAdmin={isAdmin} myDeptId={myDeptId}
           onClose={() => setModalOpen(false)}
-          onSave={addEscala}
+          onSave={async (escala) => { await addEscala(escala); setAba("proximas"); }}
         />
       )}
 
@@ -359,7 +375,7 @@ function SessaoDetalheModal({
   const [addOpen, setAddOpen] = useState(false);
   const [addMusicaOpen, setAddMusicaOpen] = useState(false);
   const { day, month, diaSemana } = dayMonth(sessao.data);
-  const jaPassou = sessao.data < hojeStr();
+  const jaPassou = sessao.data < hojeLisboa();
   const isLouvor = dep?.nome === "Louvor";
 
   const musicasDesteEvento = (musicasDoEvento || [])
@@ -760,7 +776,7 @@ function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDept
   const [pessoaId, setPessoaId] = useState("");
   const [dataEsc, setDataEsc] = useState("");
   const [periodo, setPeriodo] = useState(PERIODOS[0]);
-  const hoje = hojeStr();
+  const hoje = hojeLisboa();
 
   const funcoesDoDept = funcoes.filter(f => f.departamentoId === depId);
   const pessoasDoDept = pessoas.filter(p => p.atribuicoes.some(a => a.departamentoId === depId));

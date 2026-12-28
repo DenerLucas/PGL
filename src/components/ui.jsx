@@ -43,7 +43,7 @@ export function Card({ children, style, ...rest }) {
   );
 }
 
-export function Button({ children, onClick, variant = "primary", type = "button", disabled, style }) {
+export function Button({ children, onClick, variant = "primary", type = "button", disabled, style, ...rest }) {
   const variants = {
     primary: { background: COLORS.info, color: "#F3EFE3", border: "none" },
     secondary: { background: "transparent", color: COLORS.info, border: `1.5px solid ${COLORS.info}` },
@@ -54,6 +54,7 @@ export function Button({ children, onClick, variant = "primary", type = "button"
   return (
     <button
       type={type}
+      {...rest}
       onClick={onClick}
       disabled={disabled}
       style={{

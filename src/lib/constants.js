@@ -17,6 +17,16 @@ export const COLORS = {
   danger: "#B4543C",
 };
 
+// Data de hoje (AAAA-MM-DD) em Portugal continental, seja qual for o fuso do
+// aparelho. Evita que, no verão, entre a meia-noite e a 1h ainda conte como ontem.
+export function hojeLisboa(agora = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(agora);
+  const valor = (tipo) => partes.find((p) => p.type === tipo).value;
+  return `${valor("year")}-${valor("month")}-${valor("day")}`;
+}
+
 export function weekdayNameFromDateStr(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr + "T00:00:00");
