@@ -13,7 +13,6 @@ import { useLanguage } from "../lib/i18n";
 // Só mostra informação: letra mínima de 18px, botões grandes, sem tabelas.
 
 const CSS = `
-  body { margin: 0; background: ${COLORS.missao}; }
   .si { min-height: 100vh; background: ${COLORS.missao}; color: ${COLORS.text}; font: 400 19px/1.45 'Inter', system-ui, sans-serif; }
   .si *, .si *::before, .si *::after { box-sizing: border-box; }
   .si h1, .si h2 { font-family: 'Lora', serif; color: ${COLORS.info}; margin: 0; line-height: 1.2; text-wrap: balance; overflow-wrap: break-word; }
