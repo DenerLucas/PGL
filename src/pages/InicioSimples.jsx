@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, Network, Building2, Church, ChevronDown, ArrowUp, LayoutGrid } from "lucide-react";
-import { COLORS, dayMonth, hojeLisboa, horaLisboa, verDiscipulado } from "../lib/constants";
-import { agruparPresencas, nomesFuncoes } from "../lib/escalas";
+import { COLORS, dayMonth, horaLisboa, verDiscipulado } from "../lib/constants";
+import { agruparPresencas, escalasPorVir, nomesFuncoes } from "../lib/escalas";
 import { construirArvores } from "../lib/discipulado";
-import { groupSessions, compararSessoes } from "../components/escalas/comum";
+import { compararSessoes, proximoCulto } from "../components/escalas/comum";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -57,31 +57,22 @@ const CSS = `
 `;
 
 const LOCALES = { pt: "pt-PT", en: "en-GB", fr: "fr-FR", es: "es-ES" };
-const FIM_DO_PERIODO = { "Manhã": 14, "Tarde": 20, "Noite": 24 };
-
-// Hoje conta até o período acabar: ao domingo à tarde, o culto da manhã já não é o próximo.
-function aindaVem(e, hoje, hora) {
-  return e.data > hoje || (e.data === hoje && hora < (FIM_DO_PERIODO[e.periodo] ?? 24));
-}
-
 export default function InicioSimples() {
   const { profile } = useAuth();
   const { t, trOption, lang } = useLanguage();
   const { departamentos, funcoes, pessoas, escalas, discipulados, loading, error } = useChurchData();
   const navigate = useNavigate();
   const raiz = useRef(null);
-  const hoje = hojeLisboa();
   const hora = horaLisboa();
   const euId = profile.pessoaId;
 
   const nome = (id) => pessoas.find((p) => p.id === id)?.nome || "?";
   const nomeDep = (id) => departamentos.find((d) => d.id === id)?.nome || "?";
 
-  const futuras = escalas.filter((e) => aindaVem(e, hoje, hora));
+  const futuras = escalasPorVir(escalas);
   const ordenar = compararSessoes(departamentos);
   const minhas = euId ? agruparPresencas(futuras.filter((e) => e.pessoaId === euId)).sort(ordenar) : [];
-  const sessoes = groupSessions(futuras).sort(ordenar);
-  const culto = sessoes.filter((s) => s.data === sessoes[0].data && s.periodo === sessoes[0].periodo);
+  const culto = proximoCulto(escalas, departamentos);
   const ePregacao = (e) => nomeDep(e.departamentoId) === "Pregação";
   const proximas = minhas
     .filter((e) => e.data === minhas[0].data && e.periodo === minhas[0].periodo)

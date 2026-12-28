@@ -1,5 +1,6 @@
 import React from "react";
 import { COLORS, PERIODOS, initials, avatarTone, weekdayNameFromDateStr } from "../../lib/constants";
+import { escalasPorVir } from "../../lib/escalas";
 
 // Junta as linhas de escala por culto (data + período + departamento).
 export function groupSessions(escalas) {
@@ -22,6 +23,12 @@ export function compararSessoes(departamentos) {
     a.data.localeCompare(b.data)
     || PERIODOS.indexOf(a.periodo) - PERIODOS.indexOf(b.periodo)
     || nome(a.departamentoId).localeCompare(nome(b.departamentoId), "pt");
+}
+
+// As sessões (uma por departamento) do próximo culto: a mesma data e o mesmo período.
+export function proximoCulto(escalas, departamentos) {
+  const sessoes = groupSessions(escalasPorVir(escalas)).sort(compararSessoes(departamentos));
+  return sessoes.filter((s) => s.data === sessoes[0].data && s.periodo === sessoes[0].periodo);
 }
 
 // Links escritos sem "https://" abririam a própria aplicação.
