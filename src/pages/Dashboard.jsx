@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { LayoutDashboard } from "lucide-react";
 import { Card, SectionTitle, StatCard, Pill, Button, TableScroll } from "../components/ui";
-import { COLORS, fmtDate, fmtMoney, hojeLisboa } from "../lib/constants";
+import { COLORS, fmtDate, fmtMoney, hojeLisboa, veTudo } from "../lib/constants";
 import { agruparPresencas, nomesFuncoes } from "../lib/escalas";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -71,7 +71,7 @@ export default function Dashboard() {
               </div>
             );
           })}
-          {(profile.papel === "admin" || profile.papel === "lider") && (
+          {(veTudo(profile) || profile.papel === "lider") && (
             <Button variant="secondary" onClick={() => navigate("/gastos")} style={{ marginTop: 14 }}>{t("dashboard.viewExpenses")}</Button>
           )}
         </Card>

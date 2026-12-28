@@ -8,13 +8,14 @@ import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
 
-// Página só de admin: os textos novos ficam em português.
+// Só o admin altera; os textos de edição ficam em português. O pastor vê apenas líderes e pessoas.
 export default function Departamentos() {
   const { profile } = useAuth();
   const { t } = useLanguage();
   const { departamentos, pessoas, inventario, departamentosActions } = useChurchData();
   const [contas, setContas] = useState(null); // null enquanto não se sabe o tipo de conta de cada pessoa
   const [erroContas, setErroContas] = useState(false);
+  const isAdmin = profile.papel === "admin";
   const currentUserName = userLabel(profile, departamentos, t);
 
   useEffect(() => {
@@ -47,14 +48,29 @@ export default function Departamentos() {
               <div style={{ display: "flex", gap: 12, fontSize: "0.78rem", color: COLORS.textSoft, marginBottom: 10 }}>
                 <span>{nPessoas} {t("fields.peopleCount")}</span><span>·</span><span>{nItens} {t("fields.itemsCount")}</span>
               </div>
-              <LideresDoDepartamento
-                dep={dep} departamentos={departamentos} pessoas={pessoas} contas={contas}
-                onGuardar={(ids, descricao) => guardarLideres(dep, ids, descricao)}
-              />
+              {isAdmin ? (
+                <LideresDoDepartamento
+                  dep={dep} departamentos={departamentos} pessoas={pessoas} contas={contas}
+                  onGuardar={(ids, descricao) => guardarLideres(dep, ids, descricao)}
+                />
+              ) : <SoLeitura dep={dep} pessoas={pessoas} t={t} />}
             </Card>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function SoLeitura({ dep, pessoas, t }) {
+  const ids = dep.lideres_ids || [];
+  const lideres = ids.map((id) => pessoas.find((p) => p.id === id)?.nome).filter(Boolean);
+  const nomes = lideres.length > 0 ? lideres : dep.lideres || [];
+  const outros = pessoas.filter((p) => !ids.includes(p.id) && p.atribuicoes.some((a) => a.departamentoId === dep.id)).map((p) => p.nome);
+  return (
+    <div style={{ fontSize: "0.88rem", display: "flex", flexDirection: "column", gap: 6 }}>
+      <strong>{nomes.length > 0 ? t("simples.leader", { names: nomes.join(", ") }) : t("simples.noLeader")}</strong>
+      {outros.length > 0 && <span>{outros.sort((a, b) => a.localeCompare(b, "pt")).join(", ")}</span>}
     </div>
   );
 }
@@ -167,6 +183,9 @@ function LideresDoDepartamento({ dep, departamentos, pessoas, contas, onGuardar 
         <Aviso>
           A conta de {pessoa.nome} é de líder em {nomeDeptDaConta || "outro departamento"}. Podes adicionar, mas só consegue gerir as escalas desse departamento.
         </Aviso>
+      )}
+      {pessoa && conta?.papel === "pastor" && (
+        <Aviso>A conta de {pessoa.nome} é de Pastor. Podes adicionar, mas essa conta só vê: não consegue gerir as escalas.</Aviso>
       )}
       {pessoa && contas && !conta && (
         <Aviso>Não há nenhuma conta ligada a {pessoa.nome}. Podes adicionar, mas só consegue gerir as escalas se tiver conta de líder ou de administrador.</Aviso>

@@ -11,16 +11,16 @@ import { useLanguage } from "../lib/i18n";
 import { Modal, Field, TextInput, Button } from "./ui";
 
 const NAV_ITEMS = [
-  { path: "/", key: "dashboard", icon: LayoutDashboard, roles: ["admin", "lider", "membro"] },
-  { path: "/pessoas", key: "people", icon: Users, roles: ["admin", "lider", "membro"] },
-  { path: "/departamentos", key: "departments", icon: Building2, roles: ["admin"] },
-  { path: "/funcoes", key: "roles", icon: Shield, roles: ["admin"] },
-  { path: "/escalas", key: "schedules", icon: CalendarDays, roles: ["admin", "lider", "membro"] },
-  { path: "/discipulado", key: "discipleship", icon: Network, roles: ["admin", "lider"] },
-  { path: "/inventario", key: "inventory", icon: Package, roles: ["admin", "lider", "membro"] },
-  { path: "/gastos", key: "expenses", icon: Wallet, roles: ["admin", "lider"] },
-  { path: "/relatorios", key: "reports", icon: FileBarChart, roles: ["admin", "lider"] },
-  { path: "/auditoria", key: "auditLog", icon: ScrollText, roles: ["admin"] },
+  { path: "/", key: "dashboard", icon: LayoutDashboard, roles: ["admin", "lider", "membro", "pastor"] },
+  { path: "/pessoas", key: "people", icon: Users, roles: ["admin", "lider", "membro", "pastor"] },
+  { path: "/departamentos", key: "departments", icon: Building2, roles: ["admin", "pastor"] },
+  { path: "/funcoes", key: "roles", icon: Shield, roles: ["admin", "pastor"] },
+  { path: "/escalas", key: "schedules", icon: CalendarDays, roles: ["admin", "lider", "membro", "pastor"] },
+  { path: "/discipulado", key: "discipleship", icon: Network, roles: ["admin", "lider", "pastor"] },
+  { path: "/inventario", key: "inventory", icon: Package, roles: ["admin", "lider", "membro", "pastor"] },
+  { path: "/gastos", key: "expenses", icon: Wallet, roles: ["admin", "lider", "pastor"] },
+  { path: "/relatorios", key: "reports", icon: FileBarChart, roles: ["admin", "lider", "pastor"] },
+  { path: "/auditoria", key: "auditLog", icon: ScrollText, roles: ["admin", "pastor"] },
   { path: "/utilizadores", key: "users", icon: UserCog, roles: ["admin"] },
 ];
 
@@ -31,7 +31,9 @@ export default function Sidebar({ open, onNavigate }) {
   const [pwdModalOpen, setPwdModalOpen] = useState(false);
 
   const currentUserName = userLabel(profile, departamentos, t);
-  const items = NAV_ITEMS.filter((n) => n.roles.includes(profile.papel));
+  const items = NAV_ITEMS.filter((n) => n.roles.includes(profile.papel))
+    // No modo simples, "/" é a página simples; o painel fica em "/painel".
+    .map((n) => (n.path === "/" && profile.modoSimples ? { ...n, path: "/painel" } : n));
 
   return (
     <div className={`sidebar${open ? " open" : ""}`} style={{

@@ -27,6 +27,20 @@ export function hojeLisboa(agora = new Date()) {
   return `${valor("year")}-${valor("month")}-${valor("day")}`;
 }
 
+export function horaLisboa(agora = new Date()) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", hourCycle: "h23" }).format(agora));
+}
+
+// O pastor vê o mesmo que o administrador, mas só o administrador altera.
+export const veTudo = (profile) => profile.papel === "admin" || profile.papel === "pastor";
+export const verDiscipulado = (profile) => veTudo(profile) || profile.papel === "lider";
+
+const PAPEIS = { admin: ["common.roleAdmin", "Administrador"], lider: ["common.roleLider", "Líder"], pastor: ["common.rolePastor", "Pastor"] };
+export function nomePapel(papel, t) {
+  const [chave, pt] = PAPEIS[papel] || ["common.roleMembro", "Membro"];
+  return t ? t(chave) : pt;
+}
+
 export function weekdayNameFromDateStr(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr + "T00:00:00");
@@ -70,9 +84,7 @@ export function avatarTone(id) {
 }
 export function userLabel(profile, departamentos, t) {
   if (!profile) return "";
-  const papelLabel = t
-    ? (profile.papel === "admin" ? t("common.roleAdmin") : profile.papel === "lider" ? t("common.roleLider") : t("common.roleMembro"))
-    : (profile.papel === "admin" ? "Administrador" : profile.papel === "lider" ? "Líder" : "Membro");
+  const papelLabel = nomePapel(profile.papel, t);
   const dep = departamentos.find((d) => d.id === profile.departamentoId)?.nome;
   return dep ? `${profile.nome} (${papelLabel} — ${dep})` : `${profile.nome} (${papelLabel})`;
 }

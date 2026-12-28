@@ -33,6 +33,7 @@ export function AuthProvider({ children }) {
       papel: data.papel,
       departamentoId: data.departamento_id,
       pessoaId: data.pessoa_id || null,
+      modoSimples: !!data.modo_simples,
     });
   }, []);
 

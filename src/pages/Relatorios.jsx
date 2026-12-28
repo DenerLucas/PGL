@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { FileBarChart } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, TableScroll } from "../components/ui";
-import { COLORS, fmtDate, fmtMoney } from "../lib/constants";
+import { COLORS, fmtDate, fmtMoney, veTudo } from "../lib/constants";
 import { agruparPresencas, nomesFuncoes } from "../lib/escalas";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -13,12 +13,12 @@ export default function Relatorios() {
   const { departamentos, pessoas, funcoes, escalas, inventario, gastos } = useChurchData();
   const [aba, setAba] = useState("escalas");
 
-  const isAdmin = profile.papel === "admin";
+  const tudo = veTudo(profile);
   const myDeptId = profile.departamentoId;
 
-  const gastosVisiveis = isAdmin ? gastos : gastos.filter(g => g.departamentoId === myDeptId);
-  const inventarioVisivel = inventario.filter(i => isAdmin || i.departamentoId === myDeptId);
-  const escalasVisiveis = isAdmin ? escalas : escalas.filter(e => e.departamentoId === myDeptId);
+  const gastosVisiveis = tudo ? gastos : gastos.filter(g => g.departamentoId === myDeptId);
+  const inventarioVisivel = inventario.filter(i => tudo || i.departamentoId === myDeptId);
+  const escalasVisiveis = tudo ? escalas : escalas.filter(e => e.departamentoId === myDeptId);
 
   // Várias funções no mesmo culto contam como uma só presença.
   const presencas = agruparPresencas(escalasVisiveis).sort((a, b) => b.data.localeCompare(a.data));

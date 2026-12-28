@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { UserCog, Plus, Trash2, Check, RefreshCw, Copy } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select, TableScroll } from "../components/ui";
-import { COLORS, userLabel } from "../lib/constants";
+import { COLORS, userLabel, nomePapel } from "../lib/constants";
 import { supabase } from "../lib/supabaseClient";
 import { criarUtilizador, gerarPasswordAleatoria, removerUtilizador } from "../lib/adminApi";
 import { useChurchData } from "../context/DataContext";
@@ -9,7 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
 
 export default function Utilizadores() {
-  const { profile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
   const { departamentos, pessoas, addLog, refetchContas } = useChurchData();
   const [perfis, setPerfis] = useState([]);
@@ -55,12 +55,14 @@ export default function Utilizadores() {
             {perfis.map((p) => {
               const dep = departamentos.find(d => d.id === p.departamento_id);
               const pessoaLigada = pessoas.find(ps => ps.id === p.pessoa_id);
-              const tone = p.papel === "admin" ? "info" : p.papel === "lider" ? "comunidade" : "valores";
-              const papelLabel = p.papel === "admin" ? t("common.roleAdmin") : p.papel === "lider" ? t("common.roleLider") : t("common.roleMembro");
+              const tone = p.papel === "admin" ? "info" : p.papel === "pastor" ? "missao" : p.papel === "lider" ? "comunidade" : "valores";
               return (
                 <tr key={p.id}>
                   <td style={{ fontWeight: 600 }}>{p.nome}</td>
-                  <td><Pill tone={tone}>{papelLabel}</Pill></td>
+                  <td>
+                    <Pill tone={tone}>{nomePapel(p.papel, t)}</Pill>
+                    {p.modo_simples && <div style={{ fontSize: "0.72rem", color: COLORS.textSoft, marginTop: 3 }}>Modo simples</div>}
+                  </td>
                   <td>{dep?.nome || "—"}</td>
                   <td>{pessoaLigada?.nome || "—"}</td>
                   <td>
@@ -100,10 +102,22 @@ export default function Utilizadores() {
           pessoas={pessoas}
           perfis={perfis}
           onClose={() => setEditando(null)}
-          onSaved={(nome) => { addLog(currentUserName, `Editou o acesso de "${nome}".`); setEditando(null); carregar(); }}
+          onSaved={(nome) => { addLog(currentUserName, `Editou o acesso de "${nome}".`); setEditando(null); carregar(); if (editando.id === profile.id) refreshProfile(); }}
         />
       )}
     </div>
+  );
+}
+
+const semDepartamento = (papel) => papel === "admin" || papel === "pastor";
+
+// Só muda a página de entrada; as permissões continuam a depender do papel.
+function ModoSimples({ value, onChange }) {
+  return (
+    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, minHeight: 44, cursor: "pointer", fontSize: "0.86rem" }}>
+      <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} style={{ width: 22, height: 22, margin: 0, flexShrink: 0, accentColor: COLORS.info }} />
+      <span><strong>Modo simples</strong><br /><span style={{ color: COLORS.textSoft }}>Entra numa página com letra grande e só o essencial.</span></span>
+    </label>
   );
 }
 
@@ -131,7 +145,8 @@ function EditarUtilizadorModal({ perfil, perfis, departamentos, pessoas, onClose
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
-  const podeGuardar = nome.trim() && papel && (papel === "admin" || departamentoId);
+  const [modoSimples, setModoSimples] = useState(!!perfil.modo_simples);
+  const podeGuardar = nome.trim() && papel && (semDepartamento(papel) || departamentoId);
 
   async function handleSubmit() {
     setErro("");
@@ -139,8 +154,9 @@ function EditarUtilizadorModal({ perfil, perfis, departamentos, pessoas, onClose
     const { error } = await supabase.from("perfis").update({
       nome: nome.trim(),
       papel,
-      departamento_id: papel === "admin" ? null : departamentoId,
+      departamento_id: semDepartamento(papel) ? null : departamentoId,
       pessoa_id: pessoaId || null,
+      modo_simples: modoSimples,
     }).eq("id", perfil.id);
     setLoading(false);
     if (error) { setErro(error.message); return; }
@@ -158,9 +174,10 @@ function EditarUtilizadorModal({ perfil, perfis, departamentos, pessoas, onClose
             <option value="admin">Administrador</option>
             <option value="lider">Líder de departamento</option>
             <option value="membro">Voluntário / Membro</option>
+            <option value="pastor">Pastor (vê tudo, não altera nada)</option>
           </Select>
         </Field>
-        {papel !== "admin" && (
+        {!semDepartamento(papel) && (
           <>
             <Field label="Departamento">
               <Select value={departamentoId} onChange={(e) => setDepartamentoId(e.target.value)}>
@@ -170,6 +187,7 @@ function EditarUtilizadorModal({ perfil, perfis, departamentos, pessoas, onClose
           </>
         )}
         <EscolherPessoa pessoas={pessoas} perfis={perfis} perfilId={perfil.id} value={pessoaId} onChange={setPessoaId} />
+        <ModoSimples value={modoSimples} onChange={setModoSimples} />
 
         {erro && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>{erro}</div>
@@ -195,23 +213,33 @@ function NovoUtilizadorModal({ perfis, departamentos, pessoas, onClose, onCreate
   const [password, setPassword] = useState(gerarPasswordAleatoria());
   const [nome, setNome] = useState("");
   const [papel, setPapel] = useState("membro");
+  const [modoSimples, setModoSimples] = useState(false);
   const [departamentoId, setDepartamentoId] = useState(departamentos[0]?.id || "");
   const [pessoaId, setPessoaId] = useState("");
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState(null); // { email, password }
+  const [incompleto, setIncompleto] = useState(false);
 
-  const podeGuardar = email.trim() && password.length >= 6 && nome.trim() && papel && (papel === "admin" || departamentoId);
+  const podeGuardar = email.trim() && password.length >= 6 && nome.trim() && papel && (semDepartamento(papel) || departamentoId);
 
   async function handleSubmit() {
     setErro("");
     setLoading(true);
     try {
-      const criado = await criarUtilizador({ email: email.trim(), password, nome: nome.trim(), papel, departamentoId, pessoaId: pessoaId || null });
-      // A função que cria contas não liga administradores a uma pessoa; liga-se aqui.
-      if (papel === "admin" && pessoaId && criado.id) {
-        const { error } = await supabase.from("perfis").update({ pessoa_id: pessoaId }).eq("id", criado.id);
-        if (error) console.error("Conta criada, mas falhou a ligação à pessoa", error);
+      // A função que cria contas não conhece o papel "pastor", nem o modo simples, nem liga
+      // administradores a uma pessoa. Nesses casos completa-se o perfil a seguir; se isso
+      // falhar, a conta de pastor fica como membro, com menos acesso e nunca com mais.
+      const criado = await criarUtilizador({
+        email: email.trim(), password, nome: nome.trim(), papel: papel === "pastor" ? "membro" : papel,
+        departamentoId: semDepartamento(papel) ? null : departamentoId, pessoaId: pessoaId || null,
+      });
+      if (semDepartamento(papel) || modoSimples) {
+        const { error } = await supabase.from("perfis").update({ papel, pessoa_id: pessoaId || null, modo_simples: modoSimples }).eq("id", criado.id);
+        if (error) {
+          console.error("Conta criada, mas o perfil ficou incompleto", error);
+          setIncompleto(true);
+        }
       }
       setSucesso({ email: email.trim(), password });
       onCreated(nome.trim());
@@ -234,6 +262,11 @@ function NovoUtilizadorModal({ perfis, departamentos, pessoas, onClose, onCreate
           <p style={{ margin: 0, color: COLORS.text, fontSize: "0.88rem" }}>
             Conta criada com sucesso. Partilha estas credenciais com a pessoa (ela pode mudar a password depois de entrar):
           </p>
+          {incompleto && (
+            <div role="alert" style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>
+              A conta foi criada, mas não ficou completa. Fecha, toca em "Editar" nesta conta e confirma o papel, a pessoa ligada e o modo simples.
+            </div>
+          )}
           <Card style={{ background: COLORS.missaoDark, border: "none" }}>
             <div style={{ fontSize: "0.85rem", marginBottom: 6 }}><strong>Email:</strong> {sucesso.email}</div>
             <div style={{ fontSize: "0.85rem" }}><strong>Password:</strong> {sucesso.password}</div>
@@ -265,13 +298,14 @@ function NovoUtilizadorModal({ perfis, departamentos, pessoas, onClose, onCreate
           </div>
         </Field>
         <Field label="Papel">
-          <Select value={papel} onChange={(e) => setPapel(e.target.value)}>
+          <Select value={papel} onChange={(e) => { setPapel(e.target.value); if (e.target.value === "pastor") setModoSimples(true); }}>
             <option value="admin">Administrador</option>
             <option value="lider">Líder de departamento</option>
             <option value="membro">Voluntário / Membro</option>
+            <option value="pastor">Pastor (vê tudo, não altera nada)</option>
           </Select>
         </Field>
-        {papel !== "admin" && (
+        {!semDepartamento(papel) && (
           <>
             <Field label="Departamento">
               <Select value={departamentoId} onChange={(e) => setDepartamentoId(e.target.value)}>
@@ -281,6 +315,7 @@ function NovoUtilizadorModal({ perfis, departamentos, pessoas, onClose, onCreate
           </>
         )}
         <EscolherPessoa pessoas={pessoas} perfis={perfis} perfilId={null} value={pessoaId} onChange={setPessoaId} />
+        <ModoSimples value={modoSimples} onChange={setModoSimples} />
 
         {erro && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>{erro}</div>

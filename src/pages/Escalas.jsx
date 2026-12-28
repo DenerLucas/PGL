@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { CalendarDays, Plus, Info, ListMusic } from "lucide-react";
 import { SectionTitle, Card, Button, Field, TextInput } from "../components/ui";
-import { COLORS, fmtDate, hojeLisboa, userLabel } from "../lib/constants";
+import { COLORS, fmtDate, hojeLisboa, userLabel, veTudo } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -109,7 +109,7 @@ export default function Escalas() {
   const naMinhaSessao = (e) => minhasSessoes.has(`${e.data}|${e.periodo}|${e.departamentoId}`);
 
   let visiveis;
-  if (isAdmin) visiveis = escalas;
+  if (veTudo(profile)) visiveis = escalas;
   else if (isLider) visiveis = escalas.filter(e => e.departamentoId === myDeptId || naMinhaSessao(e));
   else if (isMembro && profile.pessoaId) visiveis = escalas.filter(naMinhaSessao);
   else visiveis = escalas.filter(e => e.departamentoId === myDeptId); // fallback: membro sem pessoa ligada

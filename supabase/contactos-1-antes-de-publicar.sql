@@ -5,7 +5,7 @@
 -- site atual.
 --
 -- Cria a função que devolve só os contactos que cada conta pode ver:
---   * admin: todos
+--   * admin e pastor: todos
 --   * líder: pessoas do seu departamento e pessoas sem departamento
 --   * restantes contas: só o seu próprio contacto
 -- ============================================================
@@ -18,6 +18,7 @@ as $$
   select p.id, p.contacto
   from pessoas p
   where sou_admin()
+     or meu_papel() = 'pastor'
      or (
        meu_papel() = 'lider'
        and (

@@ -12,6 +12,7 @@ export default function Funcoes() {
   const { departamentos, funcoes, funcoesActions } = useChurchData();
   const [novoNome, setNovoNome] = useState("");
   const [depId, setDepId] = useState(departamentos[0]?.id || "");
+  const isAdmin = profile.papel === "admin"; // o pastor só vê
   const currentUserName = userLabel(profile, departamentos, t);
 
   async function addFuncao() {
@@ -33,7 +34,7 @@ export default function Funcoes() {
     <div>
       <SectionTitle icon={Shield} title={t("funcoes.title")} subtitle={t("funcoes.subtitle")} />
 
-      <Card style={{ marginBottom: 18 }}>
+      {isAdmin && <Card style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
           <Field label={t("common.department")}>
             <Select value={depId} onChange={(e) => setDepId(e.target.value)}>
@@ -45,7 +46,7 @@ export default function Funcoes() {
           </Field>
           <Button onClick={addFuncao} disabled={!novoNome.trim()}><Plus size={16} /> {t("funcoes.newRole")}</Button>
         </div>
-      </Card>
+      </Card>}
 
       <div className="card-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14 }}>
         {departamentos.map((dep) => {
@@ -57,7 +58,7 @@ export default function Funcoes() {
                 {funs.map((f) => (
                   <div key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <Pill tone="comunidade">{f.nome}</Pill>
-                    <button onClick={() => removeFuncao(f)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><X size={14} /></button>
+                    {isAdmin && <button onClick={() => removeFuncao(f)} style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}><X size={14} /></button>}
                   </div>
                 ))}
                 {funs.length === 0 && <span style={{ fontSize: "0.78rem", color: COLORS.textSoft }}>{t("fields.noRoles")}</span>}

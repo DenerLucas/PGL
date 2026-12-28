@@ -5,6 +5,7 @@ import { COLORS, userLabel, initials } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
+import { buildForest } from "../lib/discipulado";
 import { AdicionarExterno, EtiquetaExterno } from "../components/pessoas/Externo";
 
 const NODE_W = 128;
@@ -70,31 +71,6 @@ function TreeNode({ node, isRoot, depth, t, eExterno }) {
       </g>
     </React.Fragment>
   );
-}
-
-// Constrói a floresta (várias árvores) a partir da lista plana de relações.
-// Uma "raiz" é qualquer pessoa que discipula alguém mas que ninguém, no
-// sistema, regista como discipulando dela.
-function buildForest(pessoas, discipulados) {
-  const pessoaById = new Map(pessoas.map((p) => [p.id, p]));
-  const childrenOf = new Map();
-  const temDiscipulador = new Set(discipulados.map((d) => d.discipulando_id));
-  const todosIds = new Set();
-
-  discipulados.forEach((d) => {
-    todosIds.add(d.discipulador_id);
-    todosIds.add(d.discipulando_id);
-    if (!childrenOf.has(d.discipulador_id)) childrenOf.set(d.discipulador_id, []);
-    childrenOf.get(d.discipulador_id).push(d.discipulando_id);
-  });
-
-  const rootIds = [...todosIds].filter((id) => !temDiscipulador.has(id));
-
-  function buildNode(id) {
-    const filhos = (childrenOf.get(id) || []).map(buildNode);
-    return { id, pessoa: pessoaById.get(id), children: filhos };
-  }
-  return rootIds.map(buildNode);
 }
 
 // Atribui posições x/y a cada nó (em "unidades de folha"), mutando os nós.

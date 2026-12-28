@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Users, Trash2 } from "lucide-react";
 import { Card, SectionTitle, Button, Pill } from "../components/ui";
-import { COLORS, userLabel } from "../lib/constants";
+import { COLORS, userLabel, veTudo } from "../lib/constants";
 import { agruparPresencas } from "../lib/escalas";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -39,7 +39,7 @@ export default function Pessoas() {
   }
 
   // O líder também vê quem ainda não tem departamento, para poder escalar ou completar a ficha.
-  const visiveis = (isAdmin
+  const visiveis = (veTudo(profile)
     ? pessoas
     : pessoas.filter((p) => p.atribuicoes.some((a) => a.departamentoId === myDeptId) || (canManage && p.atribuicoes.length === 0))
   ).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt"));

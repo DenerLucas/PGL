@@ -1,12 +1,13 @@
 import React, { useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { Menu, Home } from "lucide-react";
 import { DataProvider } from "./context/DataContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LanguageProvider, useLanguage } from "./lib/i18n";
 import { COLORS } from "./lib/constants";
 import Sidebar from "./components/Sidebar";
 import Login from "./pages/Login";
+import InicioSimples from "./pages/InicioSimples";
 import Dashboard from "./pages/Dashboard";
 import Pessoas from "./pages/Pessoas";
 import Departamentos from "./pages/Departamentos";
@@ -41,6 +42,7 @@ function Shell() {
   const { authUser, profile, loading, error, signOut } = useAuth();
   const { t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
 
   if (loading) return <CenteredMessage>{t("app.checkingSession")}</CenteredMessage>;
   if (!authUser) return <Login />;
@@ -62,8 +64,12 @@ function Shell() {
   if (error) return <CenteredMessage color={COLORS.danger}>{t("app.error")}: {error}</CenteredMessage>;
   if (!profile) return <CenteredMessage>{t("app.loadingProfile")}</CenteredMessage>;
 
+  // Um só DataProvider para as duas vistas: mudar de uma para a outra não volta a carregar tudo.
+  const inicioSimples = profile.modoSimples && pathname === "/";
+
   return (
     <DataProvider>
+      {inicioSimples ? <InicioSimples /> : (
       <div style={{ display: "flex", minHeight: "100vh", background: COLORS.missao, fontFamily: "'Inter', system-ui, sans-serif", color: COLORS.text, position: "relative", maxWidth: "100vw", overflowX: "hidden" }}>
         <style>{`
           * { box-sizing: border-box; }
@@ -118,22 +124,33 @@ function Shell() {
             <Menu size={17} /> {t("app.menu")}
           </button>
 
+          {profile.modoSimples && (
+            <Link to="/" style={{
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 12, minHeight: 60, marginBottom: 18, padding: "8px 16px",
+              background: "#256760", color: "#fff", borderRadius: 14, fontSize: 20, fontWeight: 650, textDecoration: "none"
+            }}>
+              <Home size={24} aria-hidden style={{ flexShrink: 0 }} /> {t("simples.backHome")}
+            </Link>
+          )}
+
           <Routes>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/painel" element={profile.modoSimples ? <Dashboard /> : <Navigate to="/" replace />} />
             <Route path="/pessoas" element={<Pessoas />} />
-            <Route path="/departamentos" element={<RequireRole roles={["admin"]}><Departamentos /></RequireRole>} />
-            <Route path="/funcoes" element={<RequireRole roles={["admin"]}><Funcoes /></RequireRole>} />
+            <Route path="/departamentos" element={<RequireRole roles={["admin", "pastor"]}><Departamentos /></RequireRole>} />
+            <Route path="/funcoes" element={<RequireRole roles={["admin", "pastor"]}><Funcoes /></RequireRole>} />
             <Route path="/escalas" element={<Escalas />} />
-            <Route path="/discipulado" element={<RequireRole roles={["admin", "lider"]}><Discipulado /></RequireRole>} />
+            <Route path="/discipulado" element={<RequireRole roles={["admin", "lider", "pastor"]}><Discipulado /></RequireRole>} />
             <Route path="/inventario" element={<Inventario />} />
-            <Route path="/gastos" element={<RequireRole roles={["admin", "lider"]}><Gastos /></RequireRole>} />
-            <Route path="/relatorios" element={<RequireRole roles={["admin", "lider"]}><Relatorios /></RequireRole>} />
-            <Route path="/auditoria" element={<RequireRole roles={["admin"]}><Auditoria /></RequireRole>} />
+            <Route path="/gastos" element={<RequireRole roles={["admin", "lider", "pastor"]}><Gastos /></RequireRole>} />
+            <Route path="/relatorios" element={<RequireRole roles={["admin", "lider", "pastor"]}><Relatorios /></RequireRole>} />
+            <Route path="/auditoria" element={<RequireRole roles={["admin", "pastor"]}><Auditoria /></RequireRole>} />
             <Route path="/utilizadores" element={<RequireRole roles={["admin"]}><Utilizadores /></RequireRole>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </div>
+      )}
     </DataProvider>
   );
 }

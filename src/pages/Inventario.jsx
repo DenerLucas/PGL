@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Package, Plus, Check, Trash2 } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select, TableScroll } from "../components/ui";
-import { COLORS, userLabel } from "../lib/constants";
+import { COLORS, userLabel, veTudo } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -31,7 +31,7 @@ export default function Inventario() {
     await inventarioActions.remove(item.id, currentUserName, `Removeu o item "${item.nome}" do inventário.`);
   }
 
-  const visiveis = isAdmin ? inventario : inventario.filter(i => i.departamentoId === myDeptId);
+  const visiveis = veTudo(profile) ? inventario : inventario.filter(i => i.departamentoId === myDeptId);
   const departamentosDisponiveis = isAdmin ? departamentos : departamentos.filter(d => d.id === myDeptId);
 
   return (

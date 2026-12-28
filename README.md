@@ -23,6 +23,7 @@ Projeto Vite + React ligado ao Supabase. Este README traz o passo a passo comple
    - Corre também `supabase/departamentos-lideres-pessoas.sql` — os líderes de cada departamento passam a ser escolhidos na lista de Pessoas.
    - Corre também `supabase/escalas-funcao-unica.sql` — impede repetir a mesma pessoa com a mesma função no mesmo culto.
    - Corre também `supabase/contactos-1-antes-de-publicar.sql` e, com o site já publicado, `supabase/contactos-2-depois-de-publicar.sql` — cada conta passa a ver só os contactos que lhe dizem respeito.
+   - Corre também `supabase/papel-pastor.sql` — papel "Pastor" (vê tudo, não altera nada) e página de entrada simples.
 6. Vai a **Project Settings** (ícone de engrenagem) → **API Keys**.
    - Copia o **Project URL** → vai para `VITE_SUPABASE_URL` (sem `/rest/v1/` no final)
    - Copia a **Publishable key** (`sb_publishable_...`) → vai para `VITE_SUPABASE_ANON_KEY`

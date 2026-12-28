@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Wallet, Plus, Check, X } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, Modal, Field, TextInput, Select, TextArea, TableScroll } from "../components/ui";
-import { COLORS, CATEGORIAS_GASTO, fmtDate, fmtMoney, userLabel, hojeLisboa } from "../lib/constants";
+import { COLORS, CATEGORIAS_GASTO, fmtDate, fmtMoney, userLabel, hojeLisboa, veTudo } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -32,7 +32,7 @@ export default function Gastos() {
     );
   }
 
-  let visiveis = isAdmin ? gastos : gastos.filter(g => g.departamentoId === myDeptId);
+  let visiveis = veTudo(profile) ? gastos : gastos.filter(g => g.departamentoId === myDeptId);
   if (filtroEstado !== "todos") visiveis = visiveis.filter(g => g.estado === filtroEstado);
   visiveis = [...visiveis].sort((a, b) => b.data.localeCompare(a.data));
 
@@ -42,7 +42,7 @@ export default function Gastos() {
         icon={Wallet}
         title={t("gastos.title")}
         subtitle={t("gastos.subtitle")}
-        action={<Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("gastos.newExpense")}</Button>}
+        action={profile.papel !== "pastor" && <Button onClick={() => setModalOpen(true)}><Plus size={16} /> {t("gastos.newExpense")}</Button>}
       />
 
       <Card style={{ marginBottom: 16 }}>
