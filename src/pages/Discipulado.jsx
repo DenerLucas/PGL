@@ -5,6 +5,7 @@ import { COLORS, userLabel, initials } from "../lib/constants";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
+import { AdicionarExterno, EtiquetaExterno } from "../components/pessoas/Externo";
 
 const NODE_W = 128;
 const NODE_H = 64;
@@ -22,7 +23,7 @@ function connectorPath(px, py, cx, cy) {
   return `M ${px} ${py} C ${px} ${midY}, ${cx} ${midY}, ${cx} ${cy}`;
 }
 
-function TreeNode({ node, isRoot, depth, t }) {
+function TreeNode({ node, isRoot, depth, t, eExterno }) {
   const px = node.x * (NODE_W + H_GAP) + NODE_W / 2;
   const py = node.y * (NODE_H + V_GAP);
   const geracao = GERACOES[(depth - 1) % GERACOES.length] || GERACOES[0];
@@ -43,13 +44,16 @@ function TreeNode({ node, isRoot, depth, t }) {
           />
         );
       })}
-      {node.children.map((c) => <TreeNode key={c.id} node={c} depth={depth + 1} t={t} />)}
+      {node.children.map((c) => <TreeNode key={c.id} node={c} depth={depth + 1} t={t} eExterno={eExterno} />)}
       <g>
         <rect
           x={px - NODE_W / 2} y={py} width={NODE_W} height={NODE_H} rx={14}
           fill={isRoot ? COLORS.info : "#fff"} stroke={isRoot ? "none" : COLORS.border}
           style={{ filter: "drop-shadow(0 1px 2px rgba(23,63,62,0.08))" }}
         />
+        {eExterno(node.id) && (
+          <text x={px + NODE_W / 2 - 8} y={py + 14} textAnchor="end" fontSize="8.5" fontWeight="600" fill={isRoot ? "#F3EFE3" : COLORS.textSoft}>{t("pessoas.external")}</text>
+        )}
         <circle cx={px} cy={py + 20} r={14} fill={avatarBg} />
         <text x={px} y={py + 24} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={avatarFg}>{iniciais}</text>
         <text x={px} y={py + 46} textAnchor="middle" fontSize="12" fontWeight="600" fill={isRoot ? "#F3EFE3" : COLORS.text}>
@@ -134,7 +138,7 @@ function getDescendentes(id, discipulados) {
 export default function Discipulado() {
   const { profile } = useAuth();
   const { t } = useLanguage();
-  const { departamentos, pessoas, discipulados, discipuladosActions } = useChurchData();
+  const { departamentos, pessoas, discipulados, discipuladosActions, eExterno } = useChurchData();
   const [manageOpen, setManageOpen] = useState(false);
 
   const isAdmin = profile.papel === "admin";
@@ -180,7 +184,7 @@ export default function Discipulado() {
         <>
           <Card style={{ padding: 16, overflowX: "auto" }}>
             <svg width={svgWidth} height={svgHeight} style={{ display: "block" }}>
-              {forest.map((root) => <TreeNode key={root.id} node={root} isRoot depth={0} t={t} />)}
+              {forest.map((root) => <TreeNode key={root.id} node={root} isRoot depth={0} t={t} eExterno={eExterno} />)}
             </svg>
           </Card>
           <p style={{ fontSize: "0.78rem", color: COLORS.textSoft, marginTop: 8 }}>{t("discipulado.scrollHint")}</p>
@@ -204,6 +208,9 @@ function GerirDiscipuladoModal({ pessoas, discipulados, onClose, onAdd, onRemove
   const { t } = useLanguage();
   const [discipuladorId, setDiscipuladorId] = useState("");
   const [discipulandoId, setDiscipulandoId] = useState("");
+
+  const { eExterno } = useChurchData();
+  const comEtiqueta = (p) => `${p.nome}${eExterno(p.id) ? ` · ${t("pessoas.external")}` : ""}`;
 
   const jaTemDiscipulador = new Set(discipulados.map((d) => d.discipulando_id));
 
@@ -233,19 +240,21 @@ function GerirDiscipuladoModal({ pessoas, discipulados, onClose, onAdd, onRemove
         <Field label={t("discipulado.discipulador")}>
           <Select value={discipuladorId} onChange={(e) => setDiscipuladorId(e.target.value)}>
             <option value="">{t("common.select")}</option>
-            {pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            {pessoas.map((p) => <option key={p.id} value={p.id}>{comEtiqueta(p)}</option>)}
           </Select>
         </Field>
+        <AdicionarExterno onCriada={(p) => setDiscipuladorId(p.id)} style={{ alignSelf: "flex-start" }} />
         <Field label={t("discipulado.discipulando")}>
           <Select value={discipulandoId} onChange={(e) => setDiscipulandoId(e.target.value)}>
             <option value="">{t("common.select")}</option>
             {pessoas.map((p) => (
               <option key={p.id} value={p.id} disabled={jaTemDiscipulador.has(p.id)}>
-                {p.nome}{jaTemDiscipulador.has(p.id) ? ` ${t("discipulado.alreadyHasDiscipulador")}` : ""}
+                {comEtiqueta(p)}{jaTemDiscipulador.has(p.id) ? ` ${t("discipulado.alreadyHasDiscipulador")}` : ""}
               </option>
             ))}
           </Select>
         </Field>
+        <AdicionarExterno onCriada={(p) => setDiscipulandoId(p.id)} style={{ alignSelf: "flex-start" }} />
 
         {erro && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem", display: "flex", gap: 8 }}>
@@ -266,7 +275,7 @@ function GerirDiscipuladoModal({ pessoas, discipulados, onClose, onAdd, onRemove
             const disc2 = pessoas.find((p) => p.id === rel.discipulando_id);
             return (
               <Card key={rel.id} style={{ padding: "8px 12px", display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ fontSize: "0.85rem", flex: 1 }}>{disc?.nome} → {disc2?.nome}</span>
+                <span style={{ fontSize: "0.85rem", flex: 1 }}>{disc?.nome} <EtiquetaExterno pessoaId={rel.discipulador_id} /> → {disc2?.nome} <EtiquetaExterno pessoaId={rel.discipulando_id} /></span>
                 <button
                   onClick={async () => { if (window.confirm(t("discipulado.removeConfirm"))) await onRemove(rel); }}
                   style={{ background: "none", border: "none", color: COLORS.danger, cursor: "pointer" }}

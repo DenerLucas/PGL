@@ -4,6 +4,8 @@ import { Button, Modal, Field, TextInput, Select } from "../ui";
 import { COLORS, PERIODOS, hojeLisboa } from "../../lib/constants";
 import { permiteVariasFuncoes } from "../../lib/escalas";
 import { useLanguage } from "../../lib/i18n";
+import { useChurchData } from "../../context/DataContext";
+import { AdicionarExterno, EtiquetaExterno } from "../pessoas/Externo";
 import { calcularAvisos, Avatar } from "./comum";
 
 // A seleção é um objeto { [pessoaId]: [funcaoId, ...] }: uma chave por pessoa marcada.
@@ -23,14 +25,18 @@ function selecaoPorGravar(selecao, dep, itensDoCulto) {
 // Lista de pessoas do departamento, com os avisos visíveis antes de escolher.
 function ListaPessoas({ dep, data, periodo, funcoes, pessoas, escalas, departamentos, itensDoCulto, selecao, onSelecao }) {
   const { t, trOption } = useLanguage();
+  const { eExterno } = useChurchData();
   const [procura, setProcura] = useState("");
   const varias = permiteVariasFuncoes(dep);
   const funcoesDoDept = funcoes.filter((f) => f.departamentoId === dep?.id);
-  const pessoasDoDept = pessoas
-    .filter((p) => p.atribuicoes.some((a) => a.departamentoId === dep?.id))
-    .sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  const ordenadas = [...pessoas].sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  const pessoasDoDept = ordenadas.filter((p) => p.atribuicoes.some((a) => a.departamentoId === dep?.id));
+  // Externos podem ser escalados em qualquer departamento, mesmo sem lhe pertencerem.
+  const externosDeFora = ordenadas.filter((p) => !pessoasDoDept.includes(p) && eExterno(p.id));
   const simplificar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const visiveis = pessoasDoDept.filter((p) => simplificar(p.nome).includes(simplificar(procura.trim())));
+  const corresponde = (p) => simplificar(p.nome).includes(simplificar(procura.trim()));
+  const visiveis = pessoasDoDept.filter(corresponde);
+  const externosVisiveis = externosDeFora.filter(corresponde);
 
   // Ao marcar alguém que só tem uma função possível, essa função fica logo escolhida.
   function funcoesIniciais(pessoa, gravadas) {
@@ -53,15 +59,71 @@ function ListaPessoas({ dep, data, periodo, funcoes, pessoas, escalas, departame
     onSelecao({ ...selecao, [pessoaId]: ativa ? atuais.filter((id) => id !== funcaoId) : varias ? [...atuais, funcaoId] : [funcaoId] });
   }
 
-  if (pessoasDoDept.length === 0 || funcoesDoDept.length === 0) {
-    return <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t(pessoasDoDept.length === 0 ? "escalas.noPeopleInDept" : "escalas.noRolesInDept")}</p>;
+  function linhaPessoa(p) {
+    const gravadas = itensDoCulto.filter((e) => e.pessoaId === p.id).map((e) => e.funcaoId);
+    const completa = gravadas.length > 0 && (!varias || funcoesDoDept.every((f) => gravadas.includes(f.id)));
+    const marcada = !completa && !!selecao[p.id];
+    const avisos = calcularAvisos({ pessoaId: p.id, data, periodo, departamentoId: dep.id, escalas, pessoas, departamentos, t, trOption });
+    const nomesGravadas = gravadas.map((id) => funcoes.find((f) => f.id === id)?.nome).filter(Boolean).join(", ");
+    return (
+      <div key={p.id} style={{ background: COLORS.card, borderRadius: 12, border: `1.5px solid ${marcada ? COLORS.info : COLORS.border}` }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: 44, cursor: completa ? "default" : "pointer", opacity: completa ? 0.7 : 1 }}>
+          <input
+            type="checkbox" checked={marcada || completa} disabled={completa}
+            onChange={() => alternarPessoa(p, gravadas)}
+            style={{ width: 22, height: 22, accentColor: COLORS.info, flexShrink: 0, margin: 0 }}
+          />
+          <Avatar nome={p.nome} id={p.id} size={30} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontWeight: 600, fontSize: "0.9rem", color: COLORS.text, overflowWrap: "anywhere" }}>{p.nome} <EtiquetaExterno pessoaId={p.id} /></span>
+            {gravadas.length > 0 && (
+              <span style={{ display: "block", fontSize: "0.76rem", color: COLORS.textSoft }}>{t("escalas.alreadyScheduled", { roles: nomesGravadas || "—" })}</span>
+            )}
+            {avisos.map((aviso, i) => (
+              <span key={i} style={{ display: "flex", gap: 5, fontSize: "0.76rem", color: "#7A4E12", marginTop: 3 }}>
+                <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{aviso}</span>
+              </span>
+            ))}
+            {marcada && avisos.length > 0 && (
+              <span style={{ display: "block", fontSize: "0.76rem", fontWeight: 600, color: "#7A4E12", marginTop: 3 }}>{t("escalas.canProceed")}</span>
+            )}
+          </span>
+        </label>
+
+        {marcada && (
+          <div role="group" aria-label={`${t("fields.role")}: ${p.nome}`} style={{ padding: "0 12px 12px" }}>
+            <div style={{ fontSize: "0.78rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>
+              {t(varias ? "escalas.rolesMultiple" : "escalas.roleSingle")}
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {funcoesDoDept.map((f) => {
+                const gravada = gravadas.includes(f.id);
+                const ativa = gravada || selecao[p.id].includes(f.id);
+                return (
+                  <Button
+                    key={f.id} variant={ativa ? "primary" : "secondary"} disabled={gravada} aria-pressed={ativa}
+                    onClick={() => alternarFuncao(p.id, f.id)} style={{ minHeight: 44, padding: "8px 14px", fontSize: "0.84rem" }}
+                  >
+                    {ativa && <Check size={14} />} {f.nome}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (funcoesDoDept.length === 0) {
+    return <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t("escalas.noRolesInDept")}</p>;
   }
 
   return (
     <div role="group" aria-label={t("escalas.choosePeople")}>
       <div style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>{t("escalas.choosePeople")}</div>
       {!data && <p style={{ margin: "0 0 8px", fontSize: "0.8rem", color: COLORS.textSoft }}>{t("escalas.pickDateHint")}</p>}
-      {pessoasDoDept.length > 8 && (
+      {pessoasDoDept.length + externosDeFora.length > 8 && (
         <TextInput
           type="search" value={procura} onChange={(e) => setProcura(e.target.value)}
           placeholder={t("escalas.searchPerson")} aria-label={t("escalas.searchPerson")}
@@ -70,62 +132,19 @@ function ListaPessoas({ dep, data, periodo, funcoes, pessoas, escalas, departame
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {visiveis.map((p) => {
-          const gravadas = itensDoCulto.filter((e) => e.pessoaId === p.id).map((e) => e.funcaoId);
-          const completa = gravadas.length > 0 && (!varias || funcoesDoDept.every((f) => gravadas.includes(f.id)));
-          const marcada = !completa && !!selecao[p.id];
-          const avisos = calcularAvisos({ pessoaId: p.id, data, periodo, departamentoId: dep.id, escalas, pessoas, departamentos, t, trOption });
-          const nomesGravadas = gravadas.map((id) => funcoes.find((f) => f.id === id)?.nome).filter(Boolean).join(", ");
-          return (
-            <div key={p.id} style={{ background: COLORS.card, borderRadius: 12, border: `1.5px solid ${marcada ? COLORS.info : COLORS.border}` }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: 44, cursor: completa ? "default" : "pointer", opacity: completa ? 0.7 : 1 }}>
-                <input
-                  type="checkbox" checked={marcada || completa} disabled={completa}
-                  onChange={() => alternarPessoa(p, gravadas)}
-                  style={{ width: 22, height: 22, accentColor: COLORS.info, flexShrink: 0, margin: 0 }}
-                />
-                <Avatar nome={p.nome} id={p.id} size={30} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: COLORS.text, overflowWrap: "anywhere" }}>{p.nome}</span>
-                  {gravadas.length > 0 && (
-                    <span style={{ display: "block", fontSize: "0.76rem", color: COLORS.textSoft }}>{t("escalas.alreadyScheduled", { roles: nomesGravadas || "—" })}</span>
-                  )}
-                  {avisos.map((aviso, i) => (
-                    <span key={i} style={{ display: "flex", gap: 5, fontSize: "0.76rem", color: "#7A4E12", marginTop: 3 }}>
-                      <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{aviso}</span>
-                    </span>
-                  ))}
-                  {marcada && avisos.length > 0 && (
-                    <span style={{ display: "block", fontSize: "0.76rem", fontWeight: 600, color: "#7A4E12", marginTop: 3 }}>{t("escalas.canProceed")}</span>
-                  )}
-                </span>
-              </label>
-
-              {marcada && (
-                <div role="group" aria-label={`${t("fields.role")}: ${p.nome}`} style={{ padding: "0 12px 12px" }}>
-                  <div style={{ fontSize: "0.78rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>
-                    {t(varias ? "escalas.rolesMultiple" : "escalas.roleSingle")}
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {funcoesDoDept.map((f) => {
-                      const gravada = gravadas.includes(f.id);
-                      const ativa = gravada || selecao[p.id].includes(f.id);
-                      return (
-                        <Button
-                          key={f.id} variant={ativa ? "primary" : "secondary"} disabled={gravada} aria-pressed={ativa}
-                          onClick={() => alternarFuncao(p.id, f.id)} style={{ minHeight: 44, padding: "8px 14px", fontSize: "0.84rem" }}
-                        >
-                          {ativa && <Check size={14} />} {f.nome}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {visiveis.length === 0 && <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t("escalas.nobodyFound")}</p>}
+        {visiveis.map(linhaPessoa)}
+        {visiveis.length === 0 && (
+          <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t(pessoasDoDept.length === 0 ? "escalas.noPeopleInDept" : "escalas.nobodyFound")}</p>
+        )}
+        {externosVisiveis.length > 0 && (
+          <div style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600, marginTop: 6 }}>{t("escalas.otherExternals")}</div>
+        )}
+        {externosVisiveis.map(linhaPessoa)}
+        {/* Quem é criado aqui fica logo marcado, só falta escolher a função. */}
+        <AdicionarExterno
+          style={{ justifyContent: "center" }}
+          onCriada={(p) => { setProcura(""); onSelecao({ ...selecao, [p.id]: funcoesIniciais(p, []) }); }}
+        />
       </div>
     </div>
   );

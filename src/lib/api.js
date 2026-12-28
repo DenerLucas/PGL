@@ -25,20 +25,20 @@ function toRow(obj) {
   };
 }
 
-function makeEntityApi(table) {
+function makeEntityApi(table, colunas = "*") {
   return {
     async list() {
-      const { data, error } = await supabase.from(table).select("*").order("created_at", { ascending: true });
+      const { data, error } = await supabase.from(table).select(colunas).order("created_at", { ascending: true });
       if (error) throw error;
       return (data || []).map(fromRow);
     },
     async create(obj) {
-      const { data, error } = await supabase.from(table).insert(toRow(obj)).select().single();
+      const { data, error } = await supabase.from(table).insert(toRow(obj)).select(colunas).single();
       if (error) throw error;
       return fromRow(data);
     },
     async update(id, obj) {
-      const { data, error } = await supabase.from(table).update(toRow(obj)).eq("id", id).select().single();
+      const { data, error } = await supabase.from(table).update(toRow(obj)).eq("id", id).select(colunas).single();
       if (error) throw error;
       return fromRow(data);
     },
@@ -51,7 +51,25 @@ function makeEntityApi(table) {
 
 export const departamentosApi = makeEntityApi("departamentos");
 export const funcoesApi = makeEntityApi("funcoes");
-export const pessoasApi = makeEntityApi("pessoas");
+// "contacto" fica de fora: a base de dados não o entrega na leitura geral.
+// Os contactos que esta conta pode ver vêm de contactosApi.
+export const pessoasApi = makeEntityApi("pessoas", "id, nome, disponibilidade, atribuicoes, created_at");
+export const contactosApi = {
+  // Devolve { [pessoaId]: contacto }. Quem não está no objeto não pode ser visto por esta conta.
+  async map() {
+    const { data, error } = await supabase.rpc("contactos_visiveis");
+    if (error) throw error;
+    return Object.fromEntries((data || []).map((r) => [r.pessoa_id, r.contacto || ""]));
+  },
+};
+// Contas de login, para saber que pessoas têm conta na app.
+export const contasApi = {
+  async list() {
+    const { data, error } = await supabase.from("perfis").select("id, pessoa_id");
+    if (error) throw error;
+    return data || [];
+  },
+};
 export const escalasApi = {
   ...makeEntityApi("escalas"),
   // Um só pedido: ou grava/apaga todas as linhas, ou nenhuma.

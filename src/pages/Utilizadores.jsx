@@ -11,7 +11,7 @@ import { useLanguage } from "../lib/i18n";
 export default function Utilizadores() {
   const { profile } = useAuth();
   const { t } = useLanguage();
-  const { departamentos, pessoas, addLog } = useChurchData();
+  const { departamentos, pessoas, addLog, refetchContas } = useChurchData();
   const [perfis, setPerfis] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -23,7 +23,8 @@ export default function Utilizadores() {
     const { data, error } = await supabase.from("perfis").select("*").order("created_at", { ascending: true });
     if (!error) setPerfis(data || []);
     setLoading(false);
-  }, []);
+    refetchContas(); // atualiza a etiqueta "Externo" no resto da app
+  }, [refetchContas]);
 
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -86,6 +87,7 @@ export default function Utilizadores() {
         <NovoUtilizadorModal
           departamentos={departamentos}
           pessoas={pessoas}
+          perfis={perfis}
           onClose={() => setModalOpen(false)}
           onCreated={(nome) => { addLog(currentUserName, `Criou o acesso de "${nome}".`); carregar(); }}
         />
@@ -96,6 +98,7 @@ export default function Utilizadores() {
           perfil={editando}
           departamentos={departamentos}
           pessoas={pessoas}
+          perfis={perfis}
           onClose={() => setEditando(null)}
           onSaved={(nome) => { addLog(currentUserName, `Editou o acesso de "${nome}".`); setEditando(null); carregar(); }}
         />
@@ -104,7 +107,23 @@ export default function Utilizadores() {
   );
 }
 
-function EditarUtilizadorModal({ perfil, departamentos, pessoas, onClose, onSaved }) {
+// Liga a conta ao registo já existente em Pessoas, sem perder o histórico de escalas.
+function EscolherPessoa({ pessoas, perfis, perfilId, value, onChange }) {
+  const ordenadas = [...pessoas].sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  return (
+    <Field label="Pessoa ligada a esta conta (para ver a própria escala e deixar de aparecer como Externo)">
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Não ligar a ninguém em "Pessoas"</option>
+        {ordenadas.map((p) => {
+          const outra = perfis.find((f) => f.pessoa_id === p.id && f.id !== perfilId);
+          return <option key={p.id} value={p.id} disabled={!!outra}>{p.nome}{outra ? ` (já ligada à conta de ${outra.nome})` : ""}</option>;
+        })}
+      </Select>
+    </Field>
+  );
+}
+
+function EditarUtilizadorModal({ perfil, perfis, departamentos, pessoas, onClose, onSaved }) {
   const [nome, setNome] = useState(perfil.nome);
   const [papel, setPapel] = useState(perfil.papel);
   const [departamentoId, setDepartamentoId] = useState(perfil.departamento_id || departamentos[0]?.id || "");
@@ -112,7 +131,6 @@ function EditarUtilizadorModal({ perfil, departamentos, pessoas, onClose, onSave
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
-  const pessoasDoDept = pessoas.filter(p => p.atribuicoes.some(a => a.departamentoId === departamentoId));
   const podeGuardar = nome.trim() && papel && (papel === "admin" || departamentoId);
 
   async function handleSubmit() {
@@ -122,7 +140,7 @@ function EditarUtilizadorModal({ perfil, departamentos, pessoas, onClose, onSave
       nome: nome.trim(),
       papel,
       departamento_id: papel === "admin" ? null : departamentoId,
-      pessoa_id: papel === "admin" ? null : (pessoaId || null),
+      pessoa_id: pessoaId || null,
     }).eq("id", perfil.id);
     setLoading(false);
     if (error) { setErro(error.message); return; }
@@ -145,18 +163,13 @@ function EditarUtilizadorModal({ perfil, departamentos, pessoas, onClose, onSave
         {papel !== "admin" && (
           <>
             <Field label="Departamento">
-              <Select value={departamentoId} onChange={(e) => { setDepartamentoId(e.target.value); setPessoaId(""); }}>
+              <Select value={departamentoId} onChange={(e) => setDepartamentoId(e.target.value)}>
                 {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-              </Select>
-            </Field>
-            <Field label="Ligar a uma pessoa da escala (para o membro ver só a própria escala)">
-              <Select value={pessoaId} onChange={(e) => setPessoaId(e.target.value)}>
-                <option value="">Não ligar a ninguém em "Pessoas"</option>
-                {pessoasDoDept.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </Select>
             </Field>
           </>
         )}
+        <EscolherPessoa pessoas={pessoas} perfis={perfis} perfilId={perfil.id} value={pessoaId} onChange={setPessoaId} />
 
         {erro && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>{erro}</div>
@@ -177,7 +190,7 @@ function EditarUtilizadorModal({ perfil, departamentos, pessoas, onClose, onSave
   );
 }
 
-function NovoUtilizadorModal({ departamentos, pessoas, onClose, onCreated }) {
+function NovoUtilizadorModal({ perfis, departamentos, pessoas, onClose, onCreated }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState(gerarPasswordAleatoria());
   const [nome, setNome] = useState("");
@@ -188,14 +201,18 @@ function NovoUtilizadorModal({ departamentos, pessoas, onClose, onCreated }) {
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState(null); // { email, password }
 
-  const pessoasDoDept = pessoas.filter(p => p.atribuicoes.some(a => a.departamentoId === departamentoId));
   const podeGuardar = email.trim() && password.length >= 6 && nome.trim() && papel && (papel === "admin" || departamentoId);
 
   async function handleSubmit() {
     setErro("");
     setLoading(true);
     try {
-      await criarUtilizador({ email: email.trim(), password, nome: nome.trim(), papel, departamentoId, pessoaId: pessoaId || null });
+      const criado = await criarUtilizador({ email: email.trim(), password, nome: nome.trim(), papel, departamentoId, pessoaId: pessoaId || null });
+      // A função que cria contas não liga administradores a uma pessoa; liga-se aqui.
+      if (papel === "admin" && pessoaId && criado.id) {
+        const { error } = await supabase.from("perfis").update({ pessoa_id: pessoaId }).eq("id", criado.id);
+        if (error) console.error("Conta criada, mas falhou a ligação à pessoa", error);
+      }
       setSucesso({ email: email.trim(), password });
       onCreated(nome.trim());
     } catch (e) {
@@ -257,18 +274,13 @@ function NovoUtilizadorModal({ departamentos, pessoas, onClose, onCreated }) {
         {papel !== "admin" && (
           <>
             <Field label="Departamento">
-              <Select value={departamentoId} onChange={(e) => { setDepartamentoId(e.target.value); setPessoaId(""); }}>
+              <Select value={departamentoId} onChange={(e) => setDepartamentoId(e.target.value)}>
                 {departamentos.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-              </Select>
-            </Field>
-            <Field label="Ligar a uma pessoa da escala (opcional, mas necessário para o membro ver só a própria escala)">
-              <Select value={pessoaId} onChange={(e) => setPessoaId(e.target.value)}>
-                <option value="">Não ligar a ninguém em "Pessoas"</option>
-                {pessoasDoDept.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </Select>
             </Field>
           </>
         )}
+        <EscolherPessoa pessoas={pessoas} perfis={perfis} perfilId={null} value={pessoaId} onChange={setPessoaId} />
 
         {erro && (
           <div style={{ background: "#F3DAD2", color: "#8A3A28", borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem" }}>{erro}</div>

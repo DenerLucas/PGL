@@ -5,6 +5,7 @@ import { COLORS, fmtDate, dayMonth, hojeLisboa } from "../../lib/constants";
 import { agruparPresencas, nomesFuncoes, permiteVariasFuncoes } from "../../lib/escalas";
 import { useLanguage } from "../../lib/i18n";
 import { Avatar, BlocoData, linkExterno } from "./comum";
+import { EtiquetaExterno } from "../pessoas/Externo";
 import { AdicionarMusicaModal } from "./MusicasModais";
 import { AdicionarParticipanteModal } from "./EscalaModais";
 
@@ -140,7 +141,7 @@ export function SessaoDetalheModal({
             <Card key={e.chave} style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
               <Avatar nome={nome} id={e.pessoaId} size={34} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{nome}</div>
+                <div style={{ fontWeight: 600, fontSize: "0.88rem", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{nome} <EtiquetaExterno pessoaId={e.pessoaId} /></div>
                 {canManage && variasFuncoes ? (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
                     {e.itens.map((item) => {

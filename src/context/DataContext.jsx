@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { supabase } from "../lib/supabaseClient";
 import {
   departamentosApi, funcoesApi, pessoasApi, escalasApi, inventarioApi, gastosApi, logsApi,
-  musicasApi, escalaEventosApi, escalaEventoMusicasApi, discipuladosApi, TABLES
+  musicasApi, escalaEventosApi, escalaEventoMusicasApi, discipuladosApi, contactosApi, contasApi, TABLES
 } from "../lib/api";
 
 const DataContext = createContext(null);
@@ -24,12 +24,32 @@ export function DataProvider({ children }) {
   const [state, setState] = useState({
     departamentos: [], funcoes: [], pessoas: [], escalas: [], inventario: [], gastos: [], logs: [],
     musicas: [], escala_eventos: [], escala_evento_musicas: [], discipulados: [],
+    contactos: null, contas: null, // null = ainda não carregou ou falhou
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const mounted = useRef(true);
 
+  const refetchContactos = useCallback(async () => {
+    try {
+      const contactos = await contactosApi.map();
+      if (mounted.current) setState((s) => ({ ...s, contactos }));
+    } catch (e) {
+      console.error("Erro ao carregar contactos", e);
+    }
+  }, []);
+
+  const refetchContas = useCallback(async () => {
+    try {
+      const contas = await contasApi.list();
+      if (mounted.current) setState((s) => ({ ...s, contas }));
+    } catch (e) {
+      console.error("Erro ao carregar contas", e);
+    }
+  }, []);
+
   const refetchTable = useCallback(async (table) => {
+    if (table === "pessoas") refetchContactos();
     try {
       if (table === "logs") {
         const rows = await logsApi.list();
@@ -42,13 +62,13 @@ export function DataProvider({ children }) {
       console.error(`Erro ao carregar "${table}"`, e);
       setError(e.message || String(e));
     }
-  }, []);
+  }, [refetchContactos]);
 
   const refetchAll = useCallback(async () => {
     setLoading(true);
-    await Promise.all(TABLES.map((t) => refetchTable(t)));
+    await Promise.all([...TABLES.map((t) => refetchTable(t)), refetchContas()]);
     setLoading(false);
-  }, [refetchTable]);
+  }, [refetchTable, refetchContas]);
 
   useEffect(() => {
     mounted.current = true;
@@ -116,8 +136,13 @@ export function DataProvider({ children }) {
     };
   }
 
+  // Pessoa externa = registo em "pessoas" sem conta ligada. Enquanto não se sabe, não marca ninguém.
+  const eExterno = (pessoaId) => !!state.contas && !state.contas.some((c) => c.pessoa_id === pessoaId);
+
   const value = {
     ...state,
+    eExterno,
+    refetchContas,
     loading,
     error,
     refetchAll,
