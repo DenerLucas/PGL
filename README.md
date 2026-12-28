@@ -51,6 +51,8 @@ Projeto Vite + React ligado ao Supabase. Este README traz o passo a passo comple
 
 ## Publicar a Edge Function "criar-utilizador" (necessário para a página Utilizadores criar contas)
 
+> Repete os mesmos passos para `remover-utilizador` (ficheiro `supabase/functions/remover-utilizador/index.ts`). Sem ela, apagar uma conta dá o erro "Failed to fetch".
+
 Criar contas de login é uma operação privilegiada — só pode ser feita com a chave **secreta** do Supabase, que nunca pode estar no código do site. Por isso essa parte corre numa "Edge Function": um pequeno servidor gerido pelo próprio Supabase, que guarda essa chave em segurança.
 
 ### Opção 1 — pelo painel do Supabase (mais simples, se disponível no teu projeto)
