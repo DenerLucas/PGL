@@ -52,7 +52,19 @@ function makeEntityApi(table) {
 export const departamentosApi = makeEntityApi("departamentos");
 export const funcoesApi = makeEntityApi("funcoes");
 export const pessoasApi = makeEntityApi("pessoas");
-export const escalasApi = makeEntityApi("escalas");
+export const escalasApi = {
+  ...makeEntityApi("escalas"),
+  // Um só pedido: ou grava/apaga todas as linhas, ou nenhuma.
+  async createMany(lista) {
+    const { data, error } = await supabase.from("escalas").insert(lista.map(toRow)).select();
+    if (error) throw error;
+    return (data || []).map(fromRow);
+  },
+  async removeMany(ids) {
+    const { error } = await supabase.from("escalas").delete().in("id", ids);
+    if (error) throw error;
+  },
+};
 export const inventarioApi = makeEntityApi("inventario");
 export const gastosApi = makeEntityApi("gastos");
 

@@ -101,6 +101,18 @@ export function DataProvider({ children }) {
         await refetchTable(table);
         if (quem) addLog(quem, descricao || `Removeu ${labelSingular}.`);
       },
+      // Só para tabelas cuja API tem createMany/removeMany (escalas).
+      async createMany(lista, quem, descricao) {
+        const created = await apiByTable[table].createMany(lista);
+        await refetchTable(table);
+        if (quem) addLog(quem, descricao || `Cadastrou ${labelSingular}.`);
+        return created;
+      },
+      async removeMany(ids, quem, descricao) {
+        await apiByTable[table].removeMany(ids);
+        await refetchTable(table);
+        if (quem) addLog(quem, descricao || `Removeu ${labelSingular}.`);
+      },
     };
   }
 

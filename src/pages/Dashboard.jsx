@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { LayoutDashboard } from "lucide-react";
 import { Card, SectionTitle, StatCard, Pill, Button, TableScroll } from "../components/ui";
 import { COLORS, fmtDate, fmtMoney, hojeLisboa } from "../lib/constants";
+import { agruparPresencas, nomesFuncoes } from "../lib/escalas";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -14,8 +15,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const hoje = hojeLisboa();
 
-  const proximasEscalas = escalas
-    .filter((e) => e.data >= hoje)
+  // Várias funções no mesmo culto contam como uma só presença.
+  const presencasFuturas = agruparPresencas(escalas.filter((e) => e.data >= hoje));
+  const proximasEscalas = [...presencasFuturas]
     .sort((a, b) => a.data.localeCompare(b.data))
     .slice(0, 6);
   const pendentes = gastos.filter((g) => g.estado === "pendente");
@@ -26,7 +28,7 @@ export default function Dashboard() {
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 22 }}>
         <StatCard label={t("dashboard.statPeople")} value={pessoas.length} />
         <StatCard label={t("dashboard.statDepartments")} value={departamentos.length} />
-        <StatCard label={t("dashboard.statSchedules")} value={escalas.filter(e => e.data >= hoje).length} />
+        <StatCard label={t("dashboard.statSchedules")} value={presencasFuturas.length} />
         <StatCard label={t("dashboard.statExpenses")} value={pendentes.length} tone={pendentes.length ? COLORS.danger : COLORS.info} />
       </div>
 
@@ -39,13 +41,12 @@ export default function Dashboard() {
               {proximasEscalas.map((e) => {
                 const dep = departamentos.find(d => d.id === e.departamentoId);
                 const pessoa = pessoas.find(p => p.id === e.pessoaId);
-                const fun = funcoes.find(f => f.id === e.funcaoId);
                 return (
-                  <tr key={e.id}>
+                  <tr key={e.chave}>
                     <td>{fmtDate(e.data)}</td>
                     <td><Pill tone="comunidade">{trOption("periodos", e.periodo)}</Pill></td>
                     <td>{dep?.nome}</td>
-                    <td style={{ color: COLORS.textSoft }}>{fun?.nome}</td>
+                    <td style={{ color: COLORS.textSoft }}>{nomesFuncoes(e, funcoes)}</td>
                     <td style={{ fontWeight: 600 }}>{pessoa?.nome || "—"}</td>
                   </tr>
                 );

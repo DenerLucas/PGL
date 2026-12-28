@@ -21,6 +21,7 @@ Projeto Vite + React ligado ao Supabase. Este README traz o passo a passo comple
 6. Corre também `supabase/link-perfis-pessoas.sql` — liga cada conta de login a uma "pessoa" da escala, para cada membro poder ver só a própria escala (e não a do departamento inteiro).
    - Corre a seguir `supabase/escalas-lider-departamento.sql` — cada líder passa a poder escrever só nas escalas do seu departamento.
    - Corre também `supabase/departamentos-lideres-pessoas.sql` — os líderes de cada departamento passam a ser escolhidos na lista de Pessoas.
+   - Corre também `supabase/escalas-funcao-unica.sql` — impede repetir a mesma pessoa com a mesma função no mesmo culto.
 6. Vai a **Project Settings** (ícone de engrenagem) → **API Keys**.
    - Copia o **Project URL** → vai para `VITE_SUPABASE_URL` (sem `/rest/v1/` no final)
    - Copia a **Publishable key** (`sb_publishable_...`) → vai para `VITE_SUPABASE_ANON_KEY`

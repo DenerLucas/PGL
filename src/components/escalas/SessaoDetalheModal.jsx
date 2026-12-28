@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Plus, Trash2, Music, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Music, ExternalLink, X } from "lucide-react";
 import { Card, Button, Pill, Modal } from "../ui";
 import { COLORS, fmtDate, dayMonth, hojeLisboa } from "../../lib/constants";
+import { agruparPresencas, nomesFuncoes, permiteVariasFuncoes } from "../../lib/escalas";
 import { useLanguage } from "../../lib/i18n";
 import { Avatar, BlocoData, linkExterno } from "./comum";
 import { AdicionarMusicaModal } from "./MusicasModais";
@@ -13,7 +14,7 @@ const botaoRemover = {
 };
 
 export function SessaoDetalheModal({
-  sessao, dep, funcoes, pessoas, escalas, canManage, onClose, onRemove, onAdd,
+  sessao, dep, departamentos, funcoes, pessoas, escalas, canManage, onClose, onRemove, onAdd,
   musicas, musicasDoEvento, onAddMusica, onCreateMusica, onRemoveMusica,
 }) {
   const { t, trOption } = useLanguage();
@@ -21,7 +22,8 @@ export function SessaoDetalheModal({
   const [addMusicaOpen, setAddMusicaOpen] = useState(false);
   const { day, month, diaSemana } = dayMonth(sessao.data);
   const jaPassou = sessao.data < hojeLisboa();
-  const isLouvor = dep?.nome === "Louvor";
+  const isLouvor = permiteVariasFuncoes(dep);
+  const presencas = agruparPresencas(sessao.itens);
   const [aRemover, setARemover] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -118,7 +120,7 @@ export function SessaoDetalheModal({
       )}
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>{t("escalas.participants", { n: sessao.itens.length })}</span>
+        <span style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600 }}>{t("escalas.participants", { n: presencas.length })}</span>
         {canManage && (
           <Button variant="secondary" onClick={() => setAddOpen(true)} disabled={jaPassou} style={{ padding: "5px 12px", fontSize: "0.8rem", minHeight: 44 }}>
             <Plus size={13} /> {t("escalas.addPerson")}
@@ -130,18 +132,41 @@ export function SessaoDetalheModal({
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {sessao.itens.map((e) => {
+        {presencas.map((e) => {
           const pessoa = pessoas.find(p => p.id === e.pessoaId);
-          const fun = funcoes.find(f => f.id === e.funcaoId);
+          const nome = pessoa?.nome || "?";
+          const variasFuncoes = e.itens.length > 1;
           return (
-            <Card key={e.id} style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
-              <Avatar nome={pessoa?.nome} id={e.pessoaId} size={34} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{pessoa?.nome}</div>
-                <div style={{ fontSize: "0.76rem", color: COLORS.textSoft }}>{fun?.nome}</div>
+            <Card key={e.chave} style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 12 }}>
+              <Avatar nome={nome} id={e.pessoaId} size={34} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600, fontSize: "0.88rem" }}>{nome}</div>
+                {canManage && variasFuncoes ? (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                    {e.itens.map((item) => {
+                      const funcao = funcoes.find(f => f.id === item.funcaoId)?.nome || "—";
+                      const pergunta = t("escalas.removeRoleConfirm", { name: nome, role: funcao });
+                      return (
+                        <button
+                          key={item.id} disabled={aRemover} aria-label={pergunta}
+                          onClick={() => remover(pergunta, () => onRemove([item]))}
+                          style={{
+                            background: COLORS.missaoDark, color: COLORS.info, border: "none", borderRadius: 999, cursor: "pointer",
+                            minHeight: 40, padding: "0 12px", fontSize: "0.78rem", fontWeight: 600, fontFamily: "inherit",
+                            display: "inline-flex", alignItems: "center", gap: 6
+                          }}
+                        >
+                          {funcao} <X size={13} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.76rem", color: COLORS.textSoft }}>{nomesFuncoes(e, funcoes)}</div>
+                )}
               </div>
               {canManage && (
-                <button disabled={aRemover} aria-label={t("escalas.removePersonConfirm", { name: pessoa?.nome || "?" })} onClick={() => remover(t("escalas.removePersonConfirm", { name: pessoa?.nome || "?" }), () => onRemove(e))} style={botaoRemover}>
+                <button disabled={aRemover} aria-label={t("escalas.removePersonConfirm", { name: nome })} onClick={() => remover(t("escalas.removePersonConfirm", { name: nome }), () => onRemove(e.itens))} style={botaoRemover}>
                   <Trash2 size={15} />
                 </button>
               )}
@@ -157,7 +182,7 @@ export function SessaoDetalheModal({
 
       {addOpen && (
         <AdicionarParticipanteModal
-          sessao={sessao} funcoes={funcoes} pessoas={pessoas} escalas={escalas}
+          sessao={sessao} departamentos={departamentos} funcoes={funcoes} pessoas={pessoas} escalas={escalas}
           onClose={() => setAddOpen(false)}
           onSave={async (payload) => { await onAdd(payload); setAddOpen(false); }}
         />

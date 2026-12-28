@@ -44,15 +44,26 @@ export default function Escalas() {
     // antes de escalar a pessoa, para que as músicas fiquem ligadas ao culto
     // e partilhadas por todos os que forem escalados nele.
     const evento = await escalaEventosApi.getOrCreate(escala.departamentoId, escala.data, escala.periodo);
-    await escalasActions.create(
-      { ...escala, eventoId: evento.id }, currentUserName,
-      `Escalou "${pessoa?.nome}" para ${dep?.nome} em ${fmtDate(escala.data)} (${escala.periodo}).`
+    const { funcaoIds, ...resto } = escala;
+    const nomes = funcaoIds.map(id => funcoes.find(f => f.id === id)?.nome).filter(Boolean).join(", ");
+    // Uma linha por função, todas ligadas ao mesmo culto.
+    await escalasActions.createMany(
+      funcaoIds.map(funcaoId => ({ ...resto, funcaoId, eventoId: evento.id })), currentUserName,
+      `Escalou "${pessoa?.nome}" para ${dep?.nome} em ${fmtDate(escala.data)} (${escala.periodo}): ${nomes}.`
     );
     setModalOpen(false);
   }
 
-  async function removeEscala(e) {
-    await escalasActions.remove(e.id, currentUserName, `Removeu escala de ${fmtDate(e.data)}.`);
+  // Recebe as linhas (funções) a remover, todas da mesma pessoa e do mesmo culto.
+  async function removeEscalas(itens) {
+    const [e] = itens;
+    const dep = departamentos.find(x => x.id === e.departamentoId);
+    const pessoa = pessoas.find(p => p.id === e.pessoaId);
+    const nomes = itens.map(i => funcoes.find(f => f.id === i.funcaoId)?.nome).filter(Boolean).join(", ");
+    await escalasActions.removeMany(
+      itens.map(i => i.id), currentUserName,
+      `Removeu "${pessoa?.nome}" da escala de ${dep?.nome} em ${fmtDate(e.data)} (${e.periodo}): ${nomes}.`
+    );
   }
 
   async function addMusicaAoEvento(eventoId, musicaId, overrides) {
@@ -190,9 +201,10 @@ export default function Escalas() {
           funcoes={funcoes}
           pessoas={pessoas}
           escalas={escalas}
+          departamentos={departamentos}
           canManage={isAdmin || (isLider && sessaoSelecionada.departamentoId === myDeptId)}
           onClose={() => setSessaoAberta(null)}
-          onRemove={removeEscala}
+          onRemove={removeEscalas}
           onAdd={addEscala}
           musicas={musicas}
           musicasDoEvento={escala_evento_musicas}

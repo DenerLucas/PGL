@@ -1,5 +1,5 @@
 import React from "react";
-import { COLORS, PERIODOS, initials, avatarTone } from "../../lib/constants";
+import { COLORS, PERIODOS, initials, avatarTone, weekdayNameFromDateStr } from "../../lib/constants";
 
 // Junta as linhas de escala por culto (data + período + departamento).
 export function groupSessions(escalas) {
@@ -44,7 +44,7 @@ export function Avatar({ nome, id, size = 30 }) {
   );
 }
 
-export function usarSobrecarga(escalas, pessoaId, data, departamentoIdAtual, t) {
+function avisoSobrecarga(escalas, pessoaId, data, departamentoIdAtual, t) {
   if (!pessoaId || !data) return null;
   const deps = new Set(
     escalas.filter(e => e.pessoaId === pessoaId && e.data === data).map(e => e.departamentoId)
@@ -64,4 +64,23 @@ export function BlocoData({ day, month, size = 56 }) {
       <div style={{ fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>{month}</div>
     </div>
   );
+}
+
+// Avisos de conflito, indisponibilidade e sobrecarga. Só avisam, nunca bloqueiam.
+// Várias funções no mesmo culto não são conflito: só conta outro departamento.
+export function calcularAvisos({ pessoaId, data, periodo, departamentoId, escalas, pessoas, departamentos, t, trOption }) {
+  if (!pessoaId || !data || !periodo) return [];
+  const avisos = [];
+  const outras = escalas.filter((e) => e.pessoaId === pessoaId && e.data === data && e.periodo === periodo && e.departamentoId !== departamentoId);
+  [...new Set(outras.map((e) => e.departamentoId))].forEach((id) => {
+    avisos.push(t("escalas.conflictNamed", { dept: departamentos.find((d) => d.id === id)?.nome || "?" }));
+  });
+  const disponibilidade = pessoas.find((p) => p.id === pessoaId)?.disponibilidade || [];
+  const diaSemana = weekdayNameFromDateStr(data);
+  if (disponibilidade.length > 0 && !disponibilidade.includes(diaSemana)) {
+    avisos.push(t("escalas.unavailable", { day: trOption("diasSemana", diaSemana) }));
+  }
+  const sobrecarga = avisoSobrecarga(escalas, pessoaId, data, departamentoId, t);
+  if (sobrecarga) avisos.push(sobrecarga);
+  return avisos;
 }

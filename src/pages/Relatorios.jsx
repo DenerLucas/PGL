@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { FileBarChart } from "lucide-react";
 import { Card, SectionTitle, Button, Pill, TableScroll } from "../components/ui";
 import { COLORS, fmtDate, fmtMoney } from "../lib/constants";
+import { agruparPresencas, nomesFuncoes } from "../lib/escalas";
 import { useChurchData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../lib/i18n";
@@ -18,6 +19,9 @@ export default function Relatorios() {
   const gastosVisiveis = isAdmin ? gastos : gastos.filter(g => g.departamentoId === myDeptId);
   const inventarioVisivel = inventario.filter(i => isAdmin || i.departamentoId === myDeptId);
   const escalasVisiveis = isAdmin ? escalas : escalas.filter(e => e.departamentoId === myDeptId);
+
+  // Várias funções no mesmo culto contam como uma só presença.
+  const presencas = agruparPresencas(escalasVisiveis).sort((a, b) => b.data.localeCompare(a.data));
 
   const financeiroPorDept = useMemo(() => {
     const aprovados = gastosVisiveis.filter(g => g.estado === "aprovado");
@@ -52,18 +56,17 @@ export default function Relatorios() {
           <TableScroll><table>
             <thead><tr><th>{t("fields.date")}</th><th>{t("fields.period")}</th><th>{t("common.department")}</th><th>{t("fields.role")}</th><th>{t("fields.person")}</th></tr></thead>
             <tbody>
-              {[...escalasVisiveis].sort((a, b) => b.data.localeCompare(a.data)).map((e) => {
+              {presencas.map((e) => {
                 const dep = departamentos.find(d => d.id === e.departamentoId);
                 const pessoa = pessoas.find(p => p.id === e.pessoaId);
-                const fun = funcoes.find(f => f.id === e.funcaoId);
                 return (
-                  <tr key={e.id}>
+                  <tr key={e.chave}>
                     <td>{fmtDate(e.data)}</td><td>{trOption("periodos", e.periodo)}</td><td>{dep?.nome}</td>
-                    <td style={{ color: COLORS.textSoft }}>{fun?.nome}</td><td style={{ fontWeight: 600 }}>{pessoa?.nome}</td>
+                    <td style={{ color: COLORS.textSoft }}>{nomesFuncoes(e, funcoes)}</td><td style={{ fontWeight: 600 }}>{pessoa?.nome}</td>
                   </tr>
                 );
               })}
-              {escalasVisiveis.length === 0 && <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("relatorios.noHistory")}</td></tr>}
+              {presencas.length === 0 && <tr><td colSpan={5} style={{ textAlign: "center", color: COLORS.textSoft, padding: 20 }}>{t("relatorios.noHistory")}</td></tr>}
             </tbody>
           </table></TableScroll>
         </Card>
