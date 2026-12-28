@@ -37,19 +37,21 @@ export default function Escalas() {
   const isLouvorLider = isLider && louvorDept && myDeptId === louvorDept.id;
   const showRepertoire = !!louvorDept && (isAdmin || isLouvorLider);
 
-  async function addEscala(escala) {
-    const dep = departamentos.find(x => x.id === escala.departamentoId);
-    const pessoa = pessoas.find(p => p.id === escala.pessoaId);
+  // Grava uma ou várias pessoas no mesmo culto: { departamentoId, data, periodo, linhas: [{ pessoaId, funcaoId }] }.
+  async function addEscala({ departamentoId, data, periodo, linhas }) {
+    const dep = departamentos.find(x => x.id === departamentoId);
     // Garante que existe um "evento" (culto) para esta data/período/departamento
-    // antes de escalar a pessoa, para que as músicas fiquem ligadas ao culto
-    // e partilhadas por todos os que forem escalados nele.
-    const evento = await escalaEventosApi.getOrCreate(escala.departamentoId, escala.data, escala.periodo);
-    const { funcaoIds, ...resto } = escala;
-    const nomes = funcaoIds.map(id => funcoes.find(f => f.id === id)?.nome).filter(Boolean).join(", ");
-    // Uma linha por função, todas ligadas ao mesmo culto.
+    // antes de escalar, para que as músicas fiquem ligadas ao culto e partilhadas
+    // por todos. Se já existir, as pessoas são acrescentadas a esse.
+    const evento = await escalaEventosApi.getOrCreate(departamentoId, data, periodo);
+    const resumo = [...new Set(linhas.map(l => l.pessoaId))].map(id => {
+      const nomes = linhas.filter(l => l.pessoaId === id).map(l => funcoes.find(f => f.id === l.funcaoId)?.nome).filter(Boolean).join(", ");
+      return `"${pessoas.find(p => p.id === id)?.nome}" (${nomes})`;
+    }).join("; ");
+    // Uma linha por pessoa e função, todas num só pedido: ou grava tudo, ou nada.
     await escalasActions.createMany(
-      funcaoIds.map(funcaoId => ({ ...resto, funcaoId, eventoId: evento.id })), currentUserName,
-      `Escalou "${pessoa?.nome}" para ${dep?.nome} em ${fmtDate(escala.data)} (${escala.periodo}): ${nomes}.`
+      linhas.map(l => ({ ...l, departamentoId, data, periodo, eventoId: evento.id })), currentUserName,
+      `Escalou para ${dep?.nome} em ${fmtDate(data)} (${periodo}): ${resumo}.`
     );
     setModalOpen(false);
   }

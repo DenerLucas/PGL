@@ -103,13 +103,14 @@ export const escalaEventosApi = {
   // ou cria um novo se ainda não existir. Usado sempre que se escala a
   // primeira pessoa para um culto novo.
   async getOrCreate(departamento_id, data, periodo) {
-    const { data: existing, error: e1 } = await supabase
+    const procurar = () => supabase
       .from("escala_eventos")
       .select("*")
       .eq("departamento_id", departamento_id)
       .eq("data", data)
       .eq("periodo", periodo)
       .maybeSingle();
+    const { data: existing, error: e1 } = await procurar();
     if (e1) throw e1;
     if (existing) return existing;
 
@@ -118,6 +119,12 @@ export const escalaEventosApi = {
       .insert({ departamento_id, data, periodo })
       .select()
       .single();
+    if (e2?.code === "23505") {
+      // Outra pessoa criou o mesmo culto entretanto: usa esse.
+      const { data: outro, error: e3 } = await procurar();
+      if (e3) throw e3;
+      if (outro) return outro;
+    }
     if (e2) throw e2;
     return created;
   },

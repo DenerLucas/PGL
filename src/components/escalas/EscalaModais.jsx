@@ -1,79 +1,131 @@
 import React, { useState, useEffect } from "react";
-import { Check, AlertTriangle } from "lucide-react";
+import { Check, AlertTriangle, Info } from "lucide-react";
 import { Button, Modal, Field, TextInput, Select } from "../ui";
 import { COLORS, PERIODOS, hojeLisboa } from "../../lib/constants";
 import { permiteVariasFuncoes } from "../../lib/escalas";
 import { useLanguage } from "../../lib/i18n";
-import { calcularAvisos } from "./comum";
+import { calcularAvisos, Avatar } from "./comum";
 
-// Pessoa e função(ões). No Louvor escolhem-se várias funções; nos outros, uma.
-// "itensDoCulto" são as linhas já gravadas para esse culto.
-function CamposPessoaFuncoes({ dep, funcoes, pessoas, itensDoCulto, pessoaId, funcaoIds, onPessoa, onFuncoes }) {
-  const { t } = useLanguage();
+// A seleção é um objeto { [pessoaId]: [funcaoId, ...] }: uma chave por pessoa marcada.
+
+// Retira da seleção o que já está gravado neste culto (a data pode mudar depois de escolher).
+function selecaoPorGravar(selecao, dep, itensDoCulto) {
   const varias = permiteVariasFuncoes(dep);
-  const funcoesDoDept = funcoes.filter((f) => f.departamentoId === dep?.id);
-  const pessoasDoDept = pessoas.filter((p) => p.atribuicoes.some((a) => a.departamentoId === dep?.id));
-  const jaTem = (pId, fId) => itensDoCulto.some((e) => e.pessoaId === pId && e.funcaoId === fId);
-  const jaEscalada = (pId) => itensDoCulto.some((e) => e.pessoaId === pId);
-
-  return (
-    <>
-      <Field label={t("fields.person")}>
-        <Select value={pessoaId} onChange={(e) => onPessoa(e.target.value)} style={{ minHeight: 44 }}>
-          <option value="">{t("common.select")}</option>
-          {pessoasDoDept.map((p) => {
-            const completa = varias
-              ? funcoesDoDept.length > 0 && funcoesDoDept.every((f) => jaTem(p.id, f.id))
-              : jaEscalada(p.id);
-            return (
-              <option key={p.id} value={p.id} disabled={completa}>
-                {p.nome}{jaEscalada(p.id) ? ` ${t("escalas.alreadyScheduled")}` : ""}
-              </option>
-            );
-          })}
-        </Select>
-      </Field>
-
-      {varias ? (
-        <div role="group" aria-label={t("escalas.rolesMultiple")}>
-          <div style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>{t("escalas.rolesMultiple")}</div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {funcoesDoDept.map((f) => {
-              const gravada = pessoaId && jaTem(pessoaId, f.id);
-              const ativa = gravada || funcaoIds.includes(f.id);
-              return (
-                <Button
-                  key={f.id} variant={ativa ? "primary" : "secondary"} disabled={!!gravada} aria-pressed={!!ativa}
-                  onClick={() => onFuncoes(funcaoIds.includes(f.id) ? funcaoIds.filter((id) => id !== f.id) : [...funcaoIds, f.id])}
-                  style={{ minHeight: 44, padding: "8px 14px", fontSize: "0.84rem" }}
-                >
-                  {ativa && <Check size={14} />} {f.nome}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <Field label={t("fields.role")}>
-          <Select value={funcaoIds[0] || ""} onChange={(e) => onFuncoes(e.target.value ? [e.target.value] : [])} style={{ minHeight: 44 }}>
-            <option value="">{t("common.select")}</option>
-            {funcoesDoDept.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-          </Select>
-        </Field>
-      )}
-    </>
-  );
+  const resultado = {};
+  Object.entries(selecao).forEach(([pessoaId, funcaoIds]) => {
+    const gravadas = itensDoCulto.filter((e) => e.pessoaId === pessoaId).map((e) => e.funcaoId);
+    if (gravadas.length > 0 && !varias) return;
+    resultado[pessoaId] = funcaoIds.filter((id) => !gravadas.includes(id));
+  });
+  return resultado;
 }
 
-function CaixaAvisos({ avisos }) {
-  const { t } = useLanguage();
-  if (avisos.length === 0) return null;
+// Lista de pessoas do departamento, com os avisos visíveis antes de escolher.
+function ListaPessoas({ dep, data, periodo, funcoes, pessoas, escalas, departamentos, itensDoCulto, selecao, onSelecao }) {
+  const { t, trOption } = useLanguage();
+  const [procura, setProcura] = useState("");
+  const varias = permiteVariasFuncoes(dep);
+  const funcoesDoDept = funcoes.filter((f) => f.departamentoId === dep?.id);
+  const pessoasDoDept = pessoas
+    .filter((p) => p.atribuicoes.some((a) => a.departamentoId === dep?.id))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
+  const simplificar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const visiveis = pessoasDoDept.filter((p) => simplificar(p.nome).includes(simplificar(procura.trim())));
+
+  // Ao marcar alguém que só tem uma função possível, essa função fica logo escolhida.
+  function funcoesIniciais(pessoa, gravadas) {
+    const atribuidas = pessoa.atribuicoes.find((a) => a.departamentoId === dep.id)?.funcaoIds || [];
+    const candidatas = funcoesDoDept.filter((f) => atribuidas.includes(f.id));
+    const unica = candidatas.length === 1 ? candidatas[0] : funcoesDoDept.length === 1 ? funcoesDoDept[0] : null;
+    return unica && !gravadas.includes(unica.id) ? [unica.id] : [];
+  }
+
+  function alternarPessoa(pessoa, gravadas) {
+    const nova = { ...selecao };
+    if (nova[pessoa.id]) delete nova[pessoa.id];
+    else nova[pessoa.id] = funcoesIniciais(pessoa, gravadas);
+    onSelecao(nova);
+  }
+
+  function alternarFuncao(pessoaId, funcaoId) {
+    const atuais = selecao[pessoaId];
+    const ativa = atuais.includes(funcaoId);
+    onSelecao({ ...selecao, [pessoaId]: ativa ? atuais.filter((id) => id !== funcaoId) : varias ? [...atuais, funcaoId] : [funcaoId] });
+  }
+
+  if (pessoasDoDept.length === 0 || funcoesDoDept.length === 0) {
+    return <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t(pessoasDoDept.length === 0 ? "escalas.noPeopleInDept" : "escalas.noRolesInDept")}</p>;
+  }
+
   return (
-    <div style={{ background: "#F4E3C1", borderRadius: 10, padding: 12, display: "flex", gap: 8 }}>
-      <AlertTriangle size={18} color="#7A4E12" style={{ flexShrink: 0, marginTop: 1 }} />
-      <div style={{ fontSize: "0.82rem", color: "#7A4E12" }}>
-        {avisos.map((c, i) => <div key={i}>{c}</div>)}
-        <div style={{ marginTop: 4, fontWeight: 600 }}>{t("escalas.canProceed")}</div>
+    <div role="group" aria-label={t("escalas.choosePeople")}>
+      <div style={{ fontSize: "0.82rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>{t("escalas.choosePeople")}</div>
+      {!data && <p style={{ margin: "0 0 8px", fontSize: "0.8rem", color: COLORS.textSoft }}>{t("escalas.pickDateHint")}</p>}
+      {pessoasDoDept.length > 8 && (
+        <TextInput
+          type="search" value={procura} onChange={(e) => setProcura(e.target.value)}
+          placeholder={t("escalas.searchPerson")} aria-label={t("escalas.searchPerson")}
+          style={{ width: "100%", minHeight: 44, marginBottom: 8 }}
+        />
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {visiveis.map((p) => {
+          const gravadas = itensDoCulto.filter((e) => e.pessoaId === p.id).map((e) => e.funcaoId);
+          const completa = gravadas.length > 0 && (!varias || funcoesDoDept.every((f) => gravadas.includes(f.id)));
+          const marcada = !completa && !!selecao[p.id];
+          const avisos = calcularAvisos({ pessoaId: p.id, data, periodo, departamentoId: dep.id, escalas, pessoas, departamentos, t, trOption });
+          const nomesGravadas = gravadas.map((id) => funcoes.find((f) => f.id === id)?.nome).filter(Boolean).join(", ");
+          return (
+            <div key={p.id} style={{ background: COLORS.card, borderRadius: 12, border: `1.5px solid ${marcada ? COLORS.info : COLORS.border}` }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", minHeight: 44, cursor: completa ? "default" : "pointer", opacity: completa ? 0.7 : 1 }}>
+                <input
+                  type="checkbox" checked={marcada || completa} disabled={completa}
+                  onChange={() => alternarPessoa(p, gravadas)}
+                  style={{ width: 22, height: 22, accentColor: COLORS.info, flexShrink: 0, margin: 0 }}
+                />
+                <Avatar nome={p.nome} id={p.id} size={30} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontWeight: 600, fontSize: "0.9rem", color: COLORS.text, overflowWrap: "anywhere" }}>{p.nome}</span>
+                  {gravadas.length > 0 && (
+                    <span style={{ display: "block", fontSize: "0.76rem", color: COLORS.textSoft }}>{t("escalas.alreadyScheduled", { roles: nomesGravadas || "—" })}</span>
+                  )}
+                  {avisos.map((aviso, i) => (
+                    <span key={i} style={{ display: "flex", gap: 5, fontSize: "0.76rem", color: "#7A4E12", marginTop: 3 }}>
+                      <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: 2 }} /> <span>{aviso}</span>
+                    </span>
+                  ))}
+                  {marcada && avisos.length > 0 && (
+                    <span style={{ display: "block", fontSize: "0.76rem", fontWeight: 600, color: "#7A4E12", marginTop: 3 }}>{t("escalas.canProceed")}</span>
+                  )}
+                </span>
+              </label>
+
+              {marcada && (
+                <div role="group" aria-label={`${t("fields.role")}: ${p.nome}`} style={{ padding: "0 12px 12px" }}>
+                  <div style={{ fontSize: "0.78rem", color: COLORS.textSoft, fontWeight: 600, marginBottom: 6 }}>
+                    {t(varias ? "escalas.rolesMultiple" : "escalas.roleSingle")}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {funcoesDoDept.map((f) => {
+                      const gravada = gravadas.includes(f.id);
+                      const ativa = gravada || selecao[p.id].includes(f.id);
+                      return (
+                        <Button
+                          key={f.id} variant={ativa ? "primary" : "secondary"} disabled={gravada} aria-pressed={ativa}
+                          onClick={() => alternarFuncao(p.id, f.id)} style={{ minHeight: 44, padding: "8px 14px", fontSize: "0.84rem" }}
+                        >
+                          {ativa && <Check size={14} />} {f.nome}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {visiveis.length === 0 && <p style={{ margin: 0, fontSize: "0.85rem", color: COLORS.textSoft }}>{t("escalas.nobodyFound")}</p>}
       </div>
     </div>
   );
@@ -107,70 +159,88 @@ function useGuardar(onSave, escolhas) {
   return { aGuardar, erro, guardar };
 }
 
+// Um só botão grava todas as pessoas. Fica sempre visível no fundo da janela.
+function RodapeGuardar({ porGravar, bloqueado, aGuardar, erro, rotulo, onCancelar, onGuardar }) {
+  const { t } = useLanguage();
+  const total = Object.keys(porGravar).length;
+  const semFuncao = Object.values(porGravar).filter((ids) => ids.length === 0).length;
+  return (
+    <div style={{ position: "sticky", bottom: -24, background: COLORS.missao, margin: "0 -24px -24px", padding: "12px 24px 20px", borderTop: `1px solid ${COLORS.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
+      <CaixaErro>{erro}</CaixaErro>
+      <div aria-live="polite" style={{ fontSize: "0.82rem", fontWeight: 600, color: semFuncao > 0 ? "#8A3A28" : COLORS.textSoft }}>
+        {semFuncao > 0 ? t("escalas.missingRole", { n: semFuncao }) : t("escalas.selectedCount", { n: total })}
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <Button variant="ghost" onClick={onCancelar} style={{ minHeight: 44 }}>{t("common.cancel")}</Button>
+        <Button disabled={bloqueado || total === 0 || semFuncao > 0 || aGuardar} onClick={onGuardar} style={{ minHeight: 44 }}>
+          <Check size={16} /> {rotulo}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function emLinhas(porGravar) {
+  return Object.entries(porGravar).flatMap(([pessoaId, ids]) => ids.map((funcaoId) => ({ pessoaId, funcaoId })));
+}
+
+// Um toque fora da janela não deve deitar fora as escolhas sem perguntar.
+function useFechar(selecao, onClose) {
+  const { t } = useLanguage();
+  return () => {
+    if (Object.keys(selecao).length === 0 || window.confirm(t("escalas.discardConfirm"))) onClose();
+  };
+}
+
+// Acrescenta pessoas a um culto que já existe.
 export function AdicionarParticipanteModal({ sessao, departamentos, funcoes, pessoas, escalas, onClose, onSave }) {
-  const { t, trOption } = useLanguage();
-  const [pessoaId, setPessoaId] = useState("");
-  const [funcaoIds, setFuncaoIds] = useState([]);
-  const { aGuardar, erro, guardar } = useGuardar(onSave, [pessoaId, funcaoIds]);
+  const { t } = useLanguage();
+  const [selecao, setSelecao] = useState({});
+  const { aGuardar, erro, guardar } = useGuardar(onSave, [selecao]);
+  const fechar = useFechar(selecao, onClose);
 
   const { data, periodo, departamentoId } = sessao;
-  const avisos = calcularAvisos({ pessoaId, data, periodo, departamentoId, escalas, pessoas, departamentos, t, trOption });
+  const dep = departamentos.find((d) => d.id === departamentoId);
+  const porGravar = selecaoPorGravar(selecao, dep, sessao.itens);
 
   return (
-    <Modal title={t("escalas.addPersonTitle")} onClose={onClose}>
+    <Modal title={t("escalas.addPersonTitle")} onClose={fechar} wide>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <CamposPessoaFuncoes
-          dep={departamentos.find((d) => d.id === departamentoId)} funcoes={funcoes} pessoas={pessoas} itensDoCulto={sessao.itens}
-          pessoaId={pessoaId} funcaoIds={funcaoIds}
-          onPessoa={(id) => { setPessoaId(id); setFuncaoIds([]); }} onFuncoes={setFuncaoIds}
+        <ListaPessoas
+          dep={dep} data={data} periodo={periodo} funcoes={funcoes} pessoas={pessoas} escalas={escalas} departamentos={departamentos}
+          itensDoCulto={sessao.itens} selecao={selecao} onSelecao={setSelecao}
         />
-        <CaixaAvisos avisos={avisos} />
-        <CaixaErro>{erro}</CaixaErro>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button disabled={!pessoaId || funcaoIds.length === 0 || aGuardar} onClick={() => guardar({ departamentoId, funcaoIds, pessoaId, data, periodo })} style={{ minHeight: 44 }}>
-            <Check size={16} /> {t("common.add")}
-          </Button>
-        </div>
+        <RodapeGuardar
+          porGravar={porGravar} aGuardar={aGuardar} erro={erro} rotulo={t("common.add")}
+          onCancelar={fechar} onGuardar={() => guardar({ departamentoId, data, periodo, linhas: emLinhas(porGravar) })}
+        />
       </div>
     </Modal>
   );
 }
 
+// Cria a escala de um culto já com várias pessoas. Se o culto já tiver escala, acrescenta-as a essa.
 export function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin, myDeptId, onClose, onSave }) {
   const { t, trOption } = useLanguage();
   const departamentosDisponiveis = isAdmin ? departamentos : departamentos.filter(d => d.id === myDeptId);
   const [depId, setDepId] = useState(departamentosDisponiveis[0]?.id || "");
-  const [funcaoIds, setFuncaoIds] = useState([]);
-  const [pessoaId, setPessoaId] = useState("");
+  const [selecao, setSelecao] = useState({});
   const [dataEsc, setDataEsc] = useState("");
   const [periodo, setPeriodo] = useState(PERIODOS[0]);
-  const { aGuardar, erro, guardar } = useGuardar(onSave, [depId, pessoaId, funcaoIds, dataEsc, periodo]);
+  const { aGuardar, erro, guardar } = useGuardar(onSave, [depId, selecao, dataEsc, periodo]);
+  const fechar = useFechar(selecao, onClose);
   const hoje = hojeLisboa();
 
   const dep = departamentos.find((d) => d.id === depId);
   const itensDoCulto = dataEsc
     ? escalas.filter((e) => e.departamentoId === depId && e.data === dataEsc && e.periodo === periodo)
     : [];
-  const dataNoPassado = dataEsc && dataEsc < hoje;
-  const avisos = calcularAvisos({ pessoaId, data: dataEsc, periodo, departamentoId: depId, escalas, pessoas, departamentos, t, trOption });
-
-  // A data pode ser escolhida depois da pessoa: volta a verificar o que já está gravado.
-  const daPessoa = itensDoCulto.filter((e) => e.pessoaId === pessoaId);
-  const varias = permiteVariasFuncoes(dep);
-  const novasFuncoes = funcaoIds.filter((id) => !daPessoa.some((e) => e.funcaoId === id));
-  const repetida = pessoaId && daPessoa.length > 0 && (!varias || (funcaoIds.length > 0 && novasFuncoes.length === 0));
-
-  const podeGuardar = depId && pessoaId && novasFuncoes.length > 0 && dataEsc && periodo && !dataNoPassado && !repetida && !aGuardar;
+  const dataNoPassado = !!dataEsc && dataEsc < hoje;
+  const porGravar = selecaoPorGravar(selecao, dep, itensDoCulto);
 
   return (
-    <Modal title={t("escalas.newSchedule")} onClose={onClose}>
+    <Modal title={t("escalas.newSchedule")} onClose={fechar} wide>
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <Field label={t("common.department")}>
-          <Select value={depId} onChange={(e) => { setDepId(e.target.value); setFuncaoIds([]); setPessoaId(""); }} style={{ minHeight: 44 }}>
-            {departamentosDisponiveis.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-          </Select>
-        </Field>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Field label={t("fields.date")}><TextInput type="date" min={hoje} value={dataEsc} onChange={(e) => setDataEsc(e.target.value)} style={{ minHeight: 44 }} /></Field>
           <Field label={t("fields.period")}>
@@ -179,23 +249,27 @@ export function EscalaModal({ departamentos, funcoes, pessoas, escalas, isAdmin,
             </Select>
           </Field>
         </div>
-        <CamposPessoaFuncoes
-          dep={dep} funcoes={funcoes} pessoas={pessoas} itensDoCulto={itensDoCulto}
-          pessoaId={pessoaId} funcaoIds={funcaoIds}
-          onPessoa={(id) => { setPessoaId(id); setFuncaoIds([]); }} onFuncoes={setFuncaoIds}
-        />
+        <Field label={t("common.department")}>
+          <Select value={depId} onChange={(e) => { setDepId(e.target.value); setSelecao({}); }} style={{ minHeight: 44 }}>
+            {departamentosDisponiveis.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
+          </Select>
+        </Field>
 
         <CaixaErro>{dataNoPassado ? t("escalas.pastDateError") : ""}</CaixaErro>
-        <CaixaErro>{repetida ? t(varias ? "escalas.duplicateRole" : "escalas.alreadyInService") : ""}</CaixaErro>
-        <CaixaAvisos avisos={avisos} />
-        <CaixaErro>{erro}</CaixaErro>
+        {itensDoCulto.length > 0 && (
+          <div style={{ background: COLORS.missaoDark, color: COLORS.info, borderRadius: 8, padding: "8px 12px", fontSize: "0.82rem", display: "flex", gap: 8 }}>
+            <Info size={16} style={{ flexShrink: 0, marginTop: 1 }} /> {t("escalas.existingService")}
+          </div>
+        )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-          <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button disabled={!podeGuardar} onClick={() => guardar({ departamentoId: depId, funcaoIds: novasFuncoes, pessoaId, data: dataEsc, periodo })} style={{ minHeight: 44 }}>
-            <Check size={16} /> {t("escalas.saveSchedule")}
-          </Button>
-        </div>
+        <ListaPessoas
+          key={depId} dep={dep} data={dataEsc} periodo={periodo} funcoes={funcoes} pessoas={pessoas} escalas={escalas} departamentos={departamentos}
+          itensDoCulto={itensDoCulto} selecao={selecao} onSelecao={setSelecao}
+        />
+        <RodapeGuardar
+          porGravar={porGravar} bloqueado={!dep || !dataEsc || dataNoPassado} aGuardar={aGuardar} erro={erro} rotulo={t("escalas.saveSchedule")}
+          onCancelar={fechar} onGuardar={() => guardar({ departamentoId: depId, data: dataEsc, periodo, linhas: emLinhas(porGravar) })}
+        />
       </div>
     </Modal>
   );
